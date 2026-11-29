@@ -157,18 +157,32 @@ export function InvoicePdfButton({
   id: string
   number: string
 }) {
-  const [error, setError] = useState<unknown>(null)
+  const [error, setError] = useState<string | null>(null)
   const mutation = useMutation({
-    mutationFn: () => getInvoicePdf(id),
-    onSuccess: (blob) => {
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = `${number}.pdf`
-      anchor.click()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    mutationFn: async (preview: Window) => {
+      try {
+        const blob = await getInvoicePdf(id)
+        if (preview.closed) return
+        const url = URL.createObjectURL(blob)
+        try {
+          preview.location.replace(url)
+        } catch (cause) {
+          URL.revokeObjectURL(url)
+          throw cause
+        }
+        // Keep the PDF available for viewing/printing until its tab is closed.
+        const cleanup = window.setInterval(() => {
+          if (preview.closed) {
+            window.clearInterval(cleanup)
+            URL.revokeObjectURL(url)
+          }
+        }, 1000)
+      } catch (cause) {
+        if (!preview.closed) preview.close()
+        throw cause
+      }
     },
-    onError: setError,
+    onError: (cause) => setError(invoiceError(cause)),
   })
   return (
     <div>
@@ -178,7 +192,16 @@ export function InvoicePdfButton({
         disabled={mutation.isPending}
         onClick={() => {
           setError(null)
-          mutation.mutate()
+          // Open during the click so browsers do not block an async popup.
+          const preview = window.open('', '_blank')
+          if (!preview) {
+            setError('Izinkan tab baru di browser untuk melihat preview PDF.')
+            return
+          }
+          preview.opener = null
+          preview.document.title = number
+          preview.document.body.textContent = 'Menyiapkan PDF...'
+          mutation.mutate(preview)
         }}
       >
         <Download size={15} aria-hidden="true" />
@@ -186,7 +209,7 @@ export function InvoicePdfButton({
       </Button>
       {error ? (
         <p role="alert" className="invoice-error-text">
-          {invoiceError(error)}
+          {error}
         </p>
       ) : null}
     </div>
