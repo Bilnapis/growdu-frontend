@@ -1,6 +1,6 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, lazy, Suspense, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { CalendarDays, Eye, EyeOff, FileText, Users } from 'lucide-react'
+import { ArrowRight, ChevronLeft, Eye, EyeOff } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import * as yup from 'yup'
 
@@ -11,8 +11,11 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from '@/components/ui/card'
+import type {
+  CrewMember,
+  DoodleKind,
+} from '@/components/ui/doodle-crew-footer.types'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError } from '@/services/api-client'
@@ -23,14 +26,71 @@ import {
   storeAuthSession,
 } from '@/lib/auth-session'
 import { getYupValidationMessage } from '@/lib/yup-validation'
+import './LoginPage.css'
 
-type IconName = 'calendar' | 'users' | 'file' | 'eye' | 'eyeOff'
+function LoginIllustrationFallback() {
+  return <div className="login-doodle" aria-hidden="true" />
+}
 
-const features: Array<{ label: string; icon: IconName }> = [
-  { label: 'Jadwal belajar lebih teratur', icon: 'calendar' },
-  { label: 'Data siswa dan tentor terpusat', icon: 'users' },
-  { label: 'Laporan belajar mudah dipantau', icon: 'file' },
+const DoodleCrewFooter = lazy(() =>
+  import('@/components/ui/doodle-crew-footer').catch(() => ({
+    default: LoginIllustrationFallback,
+  })),
+)
+
+const loginCrew: CrewMember[] = [
+  {
+    kind: 'yeti',
+    letter: 0,
+    seat: 'front',
+    offset: -0.2,
+    name: 'Gimo',
+    says: 'Siap tumbuh bersama?',
+  },
+  {
+    kind: 'bird',
+    letter: 1,
+    seat: 'top',
+    name: 'Pipit',
+    says: 'Jadwal belajar sudah siap!',
+  },
+  {
+    kind: 'mushroom',
+    letter: 2,
+    seat: 'front',
+    name: 'Momo',
+    says: 'Sedikit demi sedikit, jadi hebat.',
+  },
+  {
+    kind: 'kid',
+    letter: 3,
+    seat: 'top',
+    name: 'Raka',
+    says: 'Hari ini mau belajar apa?',
+  },
+  {
+    kind: 'ghost',
+    letter: 4,
+    seat: 'behind',
+    name: 'Bubu',
+    says: 'Semangat belajarnya!',
+  },
+  {
+    kind: 'cat',
+    letter: 5,
+    seat: 'front',
+    flip: true,
+    name: 'Milo',
+    says: 'Selamat datang di GrowDu!',
+  },
 ]
+const loginDoodles: DoodleKind[] = ['star', 'plane', 'sparkle', 'heart', 'bolt']
+const emptyFooterItems: [] = []
+const loginPalette = {
+  background: 'var(--color-brand-50)',
+  ink: 'var(--color-brand-900)',
+  accent: 'var(--color-primary)',
+}
 
 type LoginRedirectState = {
   from?: {
@@ -53,31 +113,14 @@ const loginSchema = yup.object({
   password: yup.string().required('Kata sandi wajib diisi.'),
 })
 
-function LoginIcon({ name }: { name: IconName }) {
-  if (name === 'calendar') {
-    return <CalendarDays className="h-5 w-5" aria-hidden="true" />
-  }
-
-  if (name === 'users') {
-    return <Users className="h-5 w-5" aria-hidden="true" />
-  }
-
-  if (name === 'file') {
-    return <FileText className="h-5 w-5" aria-hidden="true" />
-  }
-
-  if (name === 'eyeOff') {
-    return <EyeOff className="h-5 w-5" aria-hidden="true" />
-  }
-
-  return <Eye className="h-5 w-5" aria-hidden="true" />
-}
-
 export function LoginPage({ adminOnly = false }: LoginPageProps) {
+  const location = useLocation()
+  const [mobileStep, setMobileStep] = useState<'intro' | 'form'>(() =>
+    isPasswordChangedState(location.state) ? 'form' : 'intro',
+  )
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const navigate = useNavigate()
-  const location = useLocation()
   const loginMutation = useMutation({
     mutationFn: login,
     onSuccess: (response) => {
@@ -116,6 +159,7 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (loginMutation.isPending) return
     setFormError(null)
 
     const formData = new FormData(event.currentTarget)
@@ -138,66 +182,54 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
     }
   }
 
+  function changeMobileStep(step: 'intro' | 'form') {
+    setMobileStep(step)
+    requestAnimationFrame(() => {
+      document
+        .getElementById(step === 'form' ? 'login-title' : 'login-story-title')
+        ?.focus({ preventScroll: true })
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    })
+  }
+
   return (
-    <main className="grid min-h-screen bg-background lg:grid-cols-[minmax(32rem,37.5rem)_minmax(28rem,1fr)]">
-      <section
-        className="flex min-h-screen flex-col justify-between bg-[var(--color-primary-dark)] p-8 text-primary-foreground sm:p-14 lg:min-h-screen"
-        aria-label="GrowDu"
-      >
-        <div className="w-64 max-w-full rounded-lg bg-white px-4 py-3">
-          <div className="relative h-10 overflow-hidden">
-            <img
-              src={growduLogo}
-              alt="GrowDu — Helping Education Grow"
-              width={5000}
-              height={5000}
-              className="absolute top-1/2 h-auto w-full -translate-y-1/2"
-            />
-          </div>
-        </div>
-
-        <div className="w-full max-w-[29.5rem] py-12 lg:py-0">
-          <h1 className="text-[2rem] leading-tight sm:text-[2.625rem]">
-            Operasional rapi. Belajar lebih fokus.
-          </h1>
-          <p className="mt-6 text-base leading-7 text-[var(--color-primary-soft)]">
-            Kelola jadwal, siswa, dan laporan belajar dalam satu tempat bersama
-            GrowDu.
-          </p>
-
-          <ul
-            className="mt-4 flex flex-col gap-4 text-sm"
-            aria-label="Fitur GrowDu"
-          >
-            {features.map((feature) => (
-              <li key={feature.label} className="flex items-center gap-3">
-                <LoginIcon name={feature.icon} />
-                <span>{feature.label}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className="text-xs text-blue-100">&copy; 2026 GrowDu</p>
-      </section>
-
-      <section
-        className="grid min-h-screen place-items-center px-4 py-8 sm:px-8 lg:min-h-screen"
-        aria-labelledby="login-title"
-      >
-        <Card className="w-full max-w-[29rem] border-0 shadow-none sm:border sm:shadow-sm">
-          <CardHeader className="px-0 sm:px-8 sm:pt-8">
-            <CardTitle id="login-title" className="text-3xl">
+    <main className="login-page" data-mobile-step={mobileStep}>
+      <div className="login-brand">
+        <img
+          src={growduLogo}
+          alt="GrowDu — Helping Education Grow"
+          width={5000}
+          height={5000}
+        />
+      </div>
+      <section className="login-form-panel" aria-labelledby="login-title">
+        <Button
+          type="button"
+          variant="ghost"
+          className="login-mobile-back"
+          aria-label="Kembali ke pengantar"
+          disabled={loginMutation.isPending}
+          onClick={() => changeMobileStep('intro')}
+        >
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        </Button>
+        <Card className="login-form-card">
+          <CardHeader className="px-0 pb-8 pt-0">
+            <h1
+              id="login-title"
+              tabIndex={-1}
+              className="text-3xl font-semibold tracking-tight"
+            >
               {adminOnly ? 'Masuk Super Admin' : 'Selamat datang'}
-            </CardTitle>
-            <CardDescription>
+            </h1>
+            <CardDescription className="pt-2 text-base leading-7">
               {adminOnly
                 ? 'Gunakan akun owner untuk mengelola pengguna bimbel.'
                 : 'Masuk dengan akun Anda untuk melanjutkan.'}
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="px-0 sm:px-8 sm:pb-8">
+          <CardContent className="p-0">
             {isPasswordChangedState(location.state) ? (
               <p
                 role="status"
@@ -207,7 +239,7 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
                 baru. Semua sesi sebelumnya telah diakhiri.
               </p>
             ) : null}
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} aria-busy={loginMutation.isPending}>
               <div className="flex flex-col gap-5">
                 <div className="grid gap-2">
                   <Label htmlFor="email">Email</Label>
@@ -245,12 +277,17 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
                           ? 'Sembunyikan kata sandi'
                           : 'Tampilkan kata sandi'
                       }
+                      aria-pressed={isPasswordVisible}
                       disabled={loginMutation.isPending}
                       onClick={() =>
                         setIsPasswordVisible((visible) => !visible)
                       }
                     >
-                      <LoginIcon name={isPasswordVisible ? 'eyeOff' : 'eye'} />
+                      {isPasswordVisible ? (
+                        <EyeOff className="h-5 w-5" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-5 w-5" aria-hidden="true" />
+                      )}
                     </Button>
                   </div>
                 </div>
@@ -266,11 +303,14 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
               ) : null}
 
               <Button
-                className="mt-7 h-11 w-full"
+                className="login-submit mt-7 h-12 w-full gap-3"
                 type="submit"
                 disabled={loginMutation.isPending}
               >
                 {loginMutation.isPending ? 'Memproses...' : 'Masuk'}
+                {loginMutation.isPending ? null : (
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                )}
               </Button>
 
               <div className="mt-7 flex flex-col items-center gap-1 border-t pt-5 text-center">
@@ -283,6 +323,49 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
           </CardContent>
         </Card>
       </section>
+      <aside className="login-story-panel" aria-labelledby="login-story-title">
+        <div className="login-story-intro">
+          <h2 id="login-story-title" tabIndex={-1}>
+            Operasional rapi.
+            <br />
+            Belajar lebih fokus.
+          </h2>
+          <p>Kelola jadwal, siswa, dan laporan belajar dalam satu tempat.</p>
+        </div>
+        <Suspense fallback={<LoginIllustrationFallback />}>
+          <DoodleCrewFooter
+            wordmark="GROWDU"
+            brand=""
+            blurb=""
+            tagline="Langkah kecil hari ini, tumbuh hebat esok hari."
+            columns={emptyFooterItems}
+            actions={emptyFooterItems}
+            legal={emptyFooterItems}
+            socials={emptyFooterItems}
+            copyright=""
+            backToTop={false}
+            crew={loginCrew}
+            doodles={loginDoodles}
+            doodleCount={6}
+            showMotionControl={false}
+            palette={loginPalette}
+            serifFamily="var(--font-sans)"
+            height="auto"
+            className="login-doodle"
+          />
+        </Suspense>
+        <Button
+          type="button"
+          className="login-mobile-next login-submit"
+          onClick={() => changeMobileStep('form')}
+        >
+          Lanjut
+          <ArrowRight className="h-5 w-5" aria-hidden="true" />
+        </Button>
+        <p className="login-copyright">
+          &copy; 2026 GrowDu. Helping Education Grow.
+        </p>
+      </aside>
     </main>
   )
 }
