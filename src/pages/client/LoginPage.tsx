@@ -4,6 +4,7 @@ import { CalendarDays, Eye, EyeOff, FileText, Users } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import * as yup from 'yup'
 
+import growduLogo from '@/assets/logo-long.png'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -143,19 +144,16 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
         className="flex min-h-screen flex-col justify-between bg-[var(--color-primary-dark)] p-8 text-primary-foreground sm:p-14 lg:min-h-screen"
         aria-label="GrowDu"
       >
-        <div className="flex items-center gap-2.5">
-          <span
-            className="grid h-10 w-10 place-items-center rounded-md bg-[var(--color-primary-soft)] text-sm font-bold leading-none text-[var(--color-primary-dark)]"
-            aria-hidden="true"
-          >
-            GD
-          </span>
-          <span className="flex flex-col gap-0.5 leading-tight">
-            <strong className="text-base">GrowDu</strong>
-            <span className="text-xs text-[var(--color-primary-soft)]">
-              Operasional Bimbel
-            </span>
-          </span>
+        <div className="w-64 max-w-full rounded-lg bg-white px-4 py-3">
+          <div className="relative h-10 overflow-hidden">
+            <img
+              src={growduLogo}
+              alt="GrowDu — Helping Education Grow"
+              width={5000}
+              height={5000}
+              className="absolute top-1/2 h-auto w-full -translate-y-1/2"
+            />
+          </div>
         </div>
 
         <div className="w-full max-w-[29.5rem] py-12 lg:py-0">

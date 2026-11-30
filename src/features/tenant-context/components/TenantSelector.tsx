@@ -1,5 +1,6 @@
 import { ArrowRight, Check, CircleHelp, LogOut, MapPin } from "lucide-react";
 
+import growduLogo from "@/assets/logo-long.png";
 import { Button } from "@/components/ui/button";
 import { type OwnedTenant } from "@/features/tenant-context/api/tenant-context-api";
 
@@ -42,19 +43,17 @@ export function TenantSelector({
       />
 
       <header className="relative mx-auto flex max-w-[81rem] items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-[2.375rem] w-[2.375rem] place-items-center rounded-lg bg-[var(--color-primary)] text-sm font-bold text-white">
-            GD
-          </span>
-          <span className="flex flex-col leading-tight">
-            <strong className="text-base">GrowDu</strong>
-            <span className="text-xs text-[var(--color-muted)]">
-              Operasional Bimbel
-            </span>
-          </span>
+        <div className="relative h-10 w-48 overflow-hidden">
+          <img
+            src={growduLogo}
+            alt="GrowDu — Helping Education Grow"
+            width={5000}
+            height={5000}
+            className="absolute top-1/2 h-auto w-full -translate-y-1/2"
+          />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <span className="hidden text-right text-xs sm:flex sm:flex-col">
             <strong className="text-[var(--color-text)]">{displayName}</strong>
             <span className="text-[var(--color-muted)]">Owner</span>

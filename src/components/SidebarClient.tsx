@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react'
 
+import growduLogo from '@/assets/logo-long.png'
 import { cn } from '@/lib/utils'
 
 export type SidebarClientItemId =
@@ -81,7 +82,7 @@ export function SidebarClient({
   return (
     <aside
       className={cn(
-        'w-full shrink-0 border-b border-border bg-card p-5 lg:min-h-screen lg:w-[264px] lg:border-b-0 lg:border-r',
+        'flex w-full shrink-0 flex-col border-b border-border bg-card p-5 lg:min-h-screen lg:w-[264px] lg:border-b-0 lg:border-r',
         className,
       )}
       onKeyDown={(event) => {
@@ -171,6 +172,24 @@ export function SidebarClient({
           </ul>
         </div>
       </nav>
+
+      <div
+        className={cn(
+          'mt-auto shrink-0 justify-start pt-6 lg:flex',
+          isMenuOpen ? 'flex' : 'hidden',
+        )}
+      >
+        <div className="relative h-10 w-36 overflow-hidden">
+          <img
+            src={growduLogo}
+            alt="GrowDu"
+            width={5000}
+            height={5000}
+            className="pointer-events-none absolute top-1/2 h-auto w-full -translate-y-1/2 select-none"
+            draggable={false}
+          />
+        </div>
+      </div>
     </aside>
   )
 }
