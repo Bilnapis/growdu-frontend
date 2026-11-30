@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Download, ReceiptText } from 'lucide-react'
-import { useMutation } from '@tanstack/react-query'
+import { usePdfPreview } from '@/hooks/use-pdf-preview'
 import { Button } from '@/components/ui/button'
 import {
   getInvoicePdf,
@@ -157,59 +157,25 @@ export function InvoicePdfButton({
   id: string
   number: string
 }) {
-  const [error, setError] = useState<string | null>(null)
-  const mutation = useMutation({
-    mutationFn: async (preview: Window) => {
-      try {
-        const blob = await getInvoicePdf(id)
-        if (preview.closed) return
-        const url = URL.createObjectURL(blob)
-        try {
-          preview.location.replace(url)
-        } catch (cause) {
-          URL.revokeObjectURL(url)
-          throw cause
-        }
-        // Keep the PDF available for viewing/printing until its tab is closed.
-        const cleanup = window.setInterval(() => {
-          if (preview.closed) {
-            window.clearInterval(cleanup)
-            URL.revokeObjectURL(url)
-          }
-        }, 1000)
-      } catch (cause) {
-        if (!preview.closed) preview.close()
-        throw cause
-      }
-    },
-    onError: (cause) => setError(invoiceError(cause)),
+  const preview = usePdfPreview({
+    load: () => getInvoicePdf(id),
+    title: number,
+    errorMessage: invoiceError,
   })
   return (
     <div>
       <Button
         variant="outline"
         size="sm"
-        disabled={mutation.isPending}
-        onClick={() => {
-          setError(null)
-          // Open during the click so browsers do not block an async popup.
-          const preview = window.open('', '_blank')
-          if (!preview) {
-            setError('Izinkan tab baru di browser untuk melihat preview PDF.')
-            return
-          }
-          preview.opener = null
-          preview.document.title = number
-          preview.document.body.textContent = 'Menyiapkan PDF...'
-          mutation.mutate(preview)
-        }}
+        disabled={preview.isPending}
+        onClick={preview.open}
       >
         <Download size={15} aria-hidden="true" />
-        {mutation.isPending ? 'Menyiapkan PDF...' : 'Unduh PDF'}
+        {preview.isPending ? 'Menyiapkan PDF...' : 'Unduh PDF'}
       </Button>
-      {error ? (
+      {preview.error ? (
         <p role="alert" className="invoice-error-text">
-          {error}
+          {preview.error}
         </p>
       ) : null}
     </div>

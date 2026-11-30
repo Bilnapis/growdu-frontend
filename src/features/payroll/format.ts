@@ -27,14 +27,6 @@ export function payrollError(error: unknown) {
   }
   return 'Data penggajian belum dapat diproses. Silakan coba kembali.'
 }
-export function downloadBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
 export function decimalMinor(value: string) {
   if (!/^\d{1,12}(\.\d{1,2})?$/.test(value)) return null
   const [whole, fraction = ''] = value.split('.')

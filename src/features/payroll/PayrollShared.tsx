@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
-import { Download, Wallet } from 'lucide-react'
-import { useMutation } from '@tanstack/react-query'
+import { ExternalLink, Wallet } from 'lucide-react'
+import { usePdfPreview } from '@/hooks/use-pdf-preview'
 import { Button } from '@/components/ui/button'
 import { getPayrollPdf, type PayrollDetail, type PayrollStatus } from './api'
-import { downloadBlob, payrollError, rupiah } from './format'
+import { payrollError, rupiah } from './format'
 import './payroll.css'
 
 export function PayrollBadge({ status }: { status: PayrollStatus }) {
@@ -126,27 +126,28 @@ export function PayrollPdfButton({
   tutor?: boolean
   paymentId?: string
 }) {
-  const mutation = useMutation({
-    mutationFn: () => getPayrollPdf(payroll.id, tutor, paymentId),
-    retry: false,
-    onSuccess: (blob) =>
-      downloadBlob(
-        blob,
-        `${payroll.number}${paymentId ? `-${paymentId}` : ''}.pdf`,
-      ),
+  const preview = usePdfPreview({
+    load: () => getPayrollPdf(payroll.id, tutor, paymentId),
+    title: `${payroll.number}${paymentId ? `-${paymentId}` : ''}`,
+    errorMessage: payrollError,
   })
   return (
     <div>
       <Button
         variant="outline"
         size="sm"
-        disabled={mutation.isPending}
-        onClick={() => mutation.mutate()}
+        disabled={preview.isPending}
+        onClick={preview.open}
+        aria-label="Unduh PDF (pratinjau di tab baru)"
       >
-        <Download size={15} aria-hidden="true" />
-        {mutation.isPending ? 'Menyiapkan slip...' : 'Unduh Slip'}
+        <ExternalLink size={15} aria-hidden="true" />
+        {preview.isPending ? 'Menyiapkan slip...' : 'Unduh PDF'}
       </Button>
-      {mutation.isError ? <PayrollError error={mutation.error} /> : null}
+      {preview.error ? (
+        <p role="alert" className="payroll-feedback">
+          {preview.error}
+        </p>
+      ) : null}
     </div>
   )
 }
