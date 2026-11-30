@@ -12,22 +12,17 @@ import { SummaryCard, SummaryCardGrid } from '@/components/ui/summary-card'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { TableRowActions } from '@/components/ui/table-row-actions'
 import { TableSkeletonRows } from '@/components/ui/table-skeleton-rows'
-import { getStoredAuthUser } from '@/lib/auth-session'
 import { generateReports, type ReportGroup } from './api'
-import { isReportStatus, monthLabel, reportBase, validPeriod } from './format'
+import { isReportStatus, monthLabel, validPeriod } from './format'
 import {
   useReportGroups,
   useReportMutation,
   useReportSettings,
   useReportSummary,
 } from './hooks'
-import {
-  ReportBadge,
-  ReportError,
-  ReportLoading,
-  ReportShell,
-} from './ReportShared'
+import { ReportBadge, ReportError, ReportLoading } from './ReportShared'
 import { ReportSettingsDialog } from './ReportSettingsDialog'
+import { AdminReportLayout } from './AdminReportLayout'
 
 const pageSize = 12
 const cellClass = 'px-[18px] py-3'
@@ -41,14 +36,14 @@ function ReportRowActions({ group }: { group: ReportGroup }) {
         {
           label: 'Lihat detail',
           icon: Eye,
-          to: reportBase() + '/' + group.id + '?period=' + group.period,
+          to: '/reports/' + group.id + '?period=' + group.period,
         },
       ]}
     />
   )
 }
 
-export function ReportManagement() {
+export function AdminReportManagement() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const period = validPeriod(params.get('period'))
@@ -64,8 +59,7 @@ export function ReportManagement() {
     status: isReportStatus(rawStatus) ? rawStatus : undefined,
   })
   const summary = useReportSummary(period)
-  const admin = getStoredAuthUser()?.role !== 'tutor'
-  const settings = useReportSettings(admin)
+  const settings = useReportSettings(true)
   const [showSettings, setShowSettings] = useState(false)
   const generation = useReportMutation(generateReports)
   function filter(key: string, value: string) {
@@ -78,7 +72,7 @@ export function ReportManagement() {
     })
   }
   return (
-    <ReportShell title="Laporan Kelompok" className="lr-management">
+    <AdminReportLayout className="lr-management">
       <header className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-[26px] font-bold leading-tight tracking-normal text-[var(--color-text)]">
@@ -90,18 +84,16 @@ export function ReportManagement() {
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2.5">
-          {admin ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowSettings(true)}
-            >
-              <Settings size={15} aria-hidden="true" />
-              Pengaturan
-            </Button>
-          ) : null}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowSettings(true)}
+          >
+            <Settings size={15} aria-hidden="true" />
+            Pengaturan
+          </Button>
           <AddButton
-            onClick={() => void navigate(reportBase() + '/new?period=' + period)}
+            onClick={() => void navigate('/reports/new?period=' + period)}
           >
             Buat laporan
           </AddButton>
@@ -302,41 +294,39 @@ export function ReportManagement() {
           </>
         ) : null}
       </Card>
-      {admin ? (
-        <div className="lr-automation">
-          <div>
-            <strong>Draft otomatis bulanan</strong>
-            {settings.data ? (
-              <p>
-                {settings.data.enabled
-                  ? 'Setiap tanggal ' +
-                    settings.data.generationDay +
-                    ' pukul 00.00 WIB untuk laporan bulan sebelumnya.'
-                  : 'Otomatisasi sedang dinonaktifkan.'}
-              </p>
-            ) : null}
+      <div className="lr-automation">
+        <div>
+          <strong>Draft otomatis bulanan</strong>
+          {settings.data ? (
             <p>
-              Buat draft periode hanya menambahkan laporan yang belum tersedia.
+              {settings.data.enabled
+                ? 'Setiap tanggal ' +
+                  settings.data.generationDay +
+                  ' pukul 00.00 WIB untuk laporan bulan sebelumnya.'
+                : 'Otomatisasi sedang dinonaktifkan.'}
             </p>
-          </div>
-          <Button
-            variant="outline"
-            disabled={generation.isPending}
-            onClick={() => {
-              if (
-                window.confirm(
-                  'Buat seluruh draft yang belum tersedia untuk ' +
-                    monthLabel(period) +
-                    '?',
-                )
-              )
-                generation.mutate(period)
-            }}
-          >
-            {generation.isPending ? 'Membuat draft...' : 'Buat draft periode'}
-          </Button>
+          ) : null}
+          <p>
+            Buat draft periode hanya menambahkan laporan yang belum tersedia.
+          </p>
         </div>
-      ) : null}
+        <Button
+          variant="outline"
+          disabled={generation.isPending}
+          onClick={() => {
+            if (
+              window.confirm(
+                'Buat seluruh draft yang belum tersedia untuk ' +
+                  monthLabel(period) +
+                  '?',
+              )
+            )
+              generation.mutate(period)
+          }}
+        >
+          {generation.isPending ? 'Membuat draft...' : 'Buat draft periode'}
+        </Button>
+      </div>
       {generation.isSuccess ? (
         <p role="status" className="lr-feedback">
           {generation.data.created} draft dibuat. {generation.data.skipped}{' '}
@@ -344,7 +334,7 @@ export function ReportManagement() {
         </p>
       ) : null}
       {generation.isError ? <ReportError error={generation.error} /> : null}
-      {admin && settings.isError ? (
+      {settings.isError ? (
         <ReportError
           error={settings.error}
           retry={() => void settings.refetch()}
@@ -357,6 +347,6 @@ export function ReportManagement() {
         />
       ) : null}
       {showSettings && settings.isPending ? <ReportLoading /> : null}
-    </ReportShell>
+    </AdminReportLayout>
   )
 }

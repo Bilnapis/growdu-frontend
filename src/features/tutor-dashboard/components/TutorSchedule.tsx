@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { CalendarDays, ChevronDown, Search } from 'lucide-react'
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+} from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
@@ -55,7 +61,7 @@ export function TutorSchedule() {
       (dateList.clientWidth - selectedDateButton.clientWidth) / 2
 
     dateList.scrollTo({ left: Math.max(0, centeredOffset) })
-  }, [])
+  }, [selectedDate])
 
   function updateParams(nextDate: string, nextSearch = params.get('search')) {
     const next = new URLSearchParams(params)
@@ -115,41 +121,63 @@ export function TutorSchedule() {
           </div>
         </div>
 
-        <div
-          ref={dateListRef}
-          className="mt-[18px] flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          aria-label="Pilih tanggal jadwal"
-        >
-          {visibleDates.map((date) => {
-            const active = date === selectedDate
+        <div className="mt-[18px] flex items-center gap-1 px-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            aria-label="Tanggal sebelumnya"
+            onClick={() => updateParams(shiftDate(selectedDate, -1))}
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          </Button>
+          <div
+            ref={dateListRef}
+            className="relative flex min-w-0 flex-1 gap-2 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            aria-label="Pilih tanggal jadwal"
+          >
+            {visibleDates.map((date) => {
+              const active = date === selectedDate
 
-            return (
-              <button
-                ref={active ? selectedDateRef : undefined}
-                key={date}
-                type="button"
-                className={
-                  active
-                    ? 'flex w-[46px] shrink-0 flex-col items-center gap-0.5 rounded-lg border border-primary bg-primary px-1 py-1.5 text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
-                    : 'flex w-[46px] shrink-0 flex-col items-center gap-0.5 rounded-lg border border-input bg-card px-1 py-1.5 text-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
-                }
-                aria-pressed={active}
-                aria-label={sessionDateLabel(date)}
-                onClick={() => updateParams(date)}
-              >
-                <span
-                  className={`text-[10px] font-medium leading-[1.3] ${active ? 'text-white' : 'text-muted-foreground'}`}
+              return (
+                <button
+                  ref={active ? selectedDateRef : undefined}
+                  key={date}
+                  type="button"
+                  className={
+                    active
+                      ? 'flex w-[46px] shrink-0 flex-col items-center gap-0.5 rounded-lg border border-primary bg-primary px-1 py-1.5 text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+                      : 'flex w-[46px] shrink-0 flex-col items-center gap-0.5 rounded-lg border border-input bg-card px-1 py-1.5 text-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+                  }
+                  aria-pressed={active}
+                  aria-label={sessionDateLabel(date)}
+                  onClick={() => updateParams(date)}
                 >
-                  {dayNames[getDayIndex(date)]}
-                </span>
-                <span
-                  className={`text-sm font-semibold leading-[1.3] ${active ? 'text-white' : 'text-foreground'}`}
-                >
-                  {Number(date.slice(8, 10))}
-                </span>
-              </button>
-            )
-          })}
+                  <span
+                    className={`text-[10px] font-medium leading-[1.3] ${active ? 'text-white' : 'text-muted-foreground'}`}
+                  >
+                    {dayNames[getDayIndex(date)]}
+                  </span>
+                  <span
+                    className={`text-sm font-semibold leading-[1.3] ${active ? 'text-white' : 'text-foreground'}`}
+                  >
+                    {Number(date.slice(8, 10))}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            aria-label="Tanggal berikutnya"
+            onClick={() => updateParams(shiftDate(selectedDate, 1))}
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </Button>
         </div>
 
         <form className="mt-[17px] px-4" role="search" onSubmit={search}>

@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
 import {
   Link,
   Navigate,
@@ -22,7 +28,7 @@ import {
   type ReportContribution,
   type ReportGroupDetail,
 } from './api'
-import { monthLabel, reportBase, validPeriod } from './format'
+import { monthLabel, validPeriod, type ReportBasePath } from './format'
 import {
   useReportGroup,
   useReportGroupOptions,
@@ -30,17 +36,32 @@ import {
 } from './hooks'
 import {
   AttendanceSummary,
-  ReportBack,
   ReportError,
   ReportLoading,
   ReportPanel,
-  ReportShell,
 } from './ReportShared'
 import { ReportSelectionFields } from './ReportSelectionFields'
 import { ApiError } from '@/services/api-client'
 import { ReportStudentNotes } from './ReportStudentNotes'
+import { ReportStudentNotesScreen } from './ReportStudentNotesScreen'
 
-export function ReportFormPage() {
+type ReportFormContentProps = {
+  basePath: ReportBasePath
+  attendancePlacement?: 'top' | 'sidebar'
+  flow?: { step: 'group' | 'notes'; onContinue: () => void }
+  renderHeading?: (
+    title: string,
+    period: string,
+    description?: string,
+  ) => ReactNode
+}
+
+export function ReportFormContent({
+  basePath,
+  attendancePlacement = 'sidebar',
+  flow,
+  renderHeading,
+}: ReportFormContentProps) {
   const { groupId: routeGroupId = '' } = useParams()
   const [params] = useSearchParams()
   const period = validPeriod(params.get('period'))
@@ -54,16 +75,13 @@ export function ReportFormPage() {
     return (
       <Navigate
         replace
-        to={reportBase() + '/' + groupId + '/edit?period=' + period}
+        to={basePath + '/' + groupId + '/edit?period=' + period}
       />
     )
   if (!groupId && !options.isPending)
     return (
-      <ReportShell title="Isi Laporan Kelompok" form>
-        <ReportBack period={period} />
-        <header className="lr-heading">
-          <h1>Buat Laporan Kelompok</h1>
-        </header>
+      <>
+        {renderHeading?.('Buat Laporan Kelompok', period)}
         <ReportPanel
           title="Kelompok & periode"
           description="Pilih periode yang memiliki sesi belajar."
@@ -73,7 +91,7 @@ export function ReportFormPage() {
               period={period}
               onChange={(id, month) => {
                 void navigate(
-                  reportBase() +
+                  basePath +
                     (id ? '/' + id + '/edit' : '/new') +
                     '?period=' +
                     month,
@@ -93,11 +111,11 @@ export function ReportFormPage() {
             </p>
           )}
         </ReportPanel>
-      </ReportShell>
+      </>
     )
   if (!query.data)
     return (
-      <ReportShell title="Isi Laporan Kelompok" form>
+      <>
         {query.isError ? (
           <ReportPanel
             title="Kelompok & periode"
@@ -108,7 +126,7 @@ export function ReportFormPage() {
                 period={period}
                 onChange={(id, month) => {
                   void navigate(
-                    reportBase() +
+                    basePath +
                       (id ? '/' + id + '/edit' : '/new') +
                       '?period=' +
                       month,
@@ -124,7 +142,7 @@ export function ReportFormPage() {
         ) : (
           <ReportLoading />
         )}
-      </ReportShell>
+      </>
     )
   const group = query.data
   const reload = () => {
@@ -138,7 +156,7 @@ export function ReportFormPage() {
       .finally(() => setReloading(false))
   }
   return (
-    <ReportShell title="Isi Laporan Kelompok" form>
+    <>
       {query.isError ? (
         <ReportError error={query.error} retry={() => void query.refetch()} />
       ) : null}
@@ -152,12 +170,16 @@ export function ReportFormPage() {
           ':' +
           editorReset
         }
+        basePath={basePath}
+        attendancePlacement={attendancePlacement}
+        flow={flow}
+        renderHeading={renderHeading}
         group={group}
         tutorId={params.get('tutor')}
         onReload={reload}
         reloading={reloading}
       />
-    </ReportShell>
+    </>
   )
 }
 function ReportEditor({
@@ -165,7 +187,11 @@ function ReportEditor({
   tutorId,
   onReload,
   reloading,
-}: {
+  basePath,
+  attendancePlacement,
+  flow,
+  renderHeading,
+}: ReportFormContentProps & {
   group: ReportGroupDetail
   tutorId: string | null
   onReload: () => void
@@ -192,6 +218,10 @@ function ReportEditor({
   const navigate = useNavigate()
   return selected && (selected.draft || !selected.published) ? (
     <ReportForm
+      basePath={basePath}
+      attendancePlacement={attendancePlacement}
+      flow={flow}
+      renderHeading={renderHeading}
       group={group}
       contribution={selected}
       onReload={onReload}
@@ -199,13 +229,7 @@ function ReportEditor({
     />
   ) : (
     <>
-      <ReportBack period={period} />
-      <header className="lr-heading">
-        <div>
-          <h1>{group.name}</h1>
-          <p>{monthLabel(period)}</p>
-        </div>
-      </header>
+      {renderHeading?.(group.name, period, monthLabel(period))}
       <ReportPanel
         title="Kelompok & periode"
         description="Pilih kelompok, periode, dan tentor di dalam form."
@@ -217,7 +241,7 @@ function ReportEditor({
             tutorId={selected?.tutorId}
             onChange={(id, month, tutor) => {
               void navigate(
-                reportBase() +
+                basePath +
                   '/' +
                   id +
                   '/edit?period=' +
@@ -233,7 +257,7 @@ function ReportEditor({
             : 'Tidak ada penugasan tentor yang dapat Anda isi pada periode ini.'}
         </p>
         <Button asChild variant="outline">
-          <Link to={reportBase() + '/' + group.id + '?period=' + period}>
+          <Link to={basePath + '/' + group.id + '?period=' + period}>
             Lihat detail laporan
           </Link>
         </Button>
@@ -246,7 +270,11 @@ function ReportForm({
   contribution,
   onReload,
   reloading,
-}: {
+  basePath,
+  attendancePlacement,
+  flow,
+  renderHeading,
+}: ReportFormContentProps & {
   group: ReportGroupDetail
   contribution: ReportContribution
   onReload: () => void
@@ -281,6 +309,13 @@ function ReportForm({
   const [saved, setSaved] = useState(false)
   const safeLeave = useRef(false)
   const mounted = useRef(true)
+  const formRef = useRef<HTMLFormElement>(null)
+  const step = flow?.step
+  useEffect(() => {
+    if (!step) return
+    formRef.current?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [step])
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -290,13 +325,22 @@ function ReportForm({
   const navigate = useNavigate()
   const serialized = JSON.stringify({ content, notes })
   const dirty = serialized !== baseline || pendingNote
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    const currentParams = new URLSearchParams(currentLocation.search)
+    const nextParams = new URLSearchParams(nextLocation.search)
+    if (flow) {
+      currentParams.delete('step')
+      nextParams.delete('step')
+    }
+    currentParams.sort()
+    nextParams.sort()
+    return (
       !safeLeave.current &&
       dirty &&
-      currentLocation.pathname + currentLocation.search !==
-        nextLocation.pathname + nextLocation.search,
-  )
+      (currentLocation.pathname !== nextLocation.pathname ||
+        currentParams.toString() !== nextParams.toString())
+    )
+  })
   useEffect(() => {
     if (!dirty) return
     const handler = (event: BeforeUnloadEvent) => {
@@ -337,7 +381,7 @@ function ReportForm({
       const published = await publishReport(result)
       if (mounted.current) {
         safeLeave.current = true
-        void navigate(reportBase() + '/' + group.id + '?period=' + group.period)
+        void navigate(basePath + '/' + group.id + '?period=' + group.period)
       }
       return published
     }
@@ -396,7 +440,7 @@ function ReportForm({
   }
   function move(groupId: string, period: string, tutorId?: string) {
     void navigate(
-      reportBase() +
+      basePath +
         '/' +
         groupId +
         '/edit?period=' +
@@ -404,139 +448,207 @@ function ReportForm({
         (tutorId ? '&tutor=' + tutorId : ''),
     )
   }
+  const attendanceSummary = (
+    <ReportPanel
+      title="Ringkasan Presensi"
+      description={'Rekap sesi tentor selama ' + monthLabel(group.period)}
+    >
+      <AttendanceSummary value={contribution.attendance} />
+    </ReportPanel>
+  )
   return (
     <form
+      ref={formRef}
+      tabIndex={flow ? -1 : undefined}
+      aria-label={
+        flow
+          ? step === 'notes'
+            ? 'Langkah 2 dari 2: Catatan per siswa'
+            : 'Langkah 1 dari 2: Evaluasi kelompok'
+          : undefined
+      }
       aria-busy={mutation.isPending || reloading}
-      onSubmit={(event) => submit('save', event)}
+      onSubmit={(event) => {
+        if (flow?.step === 'group') {
+          event.preventDefault()
+          if (!mutation.isPending && !reloading) flow.onContinue()
+        } else submit('save', event)
+      }}
     >
-      <ReportBack period={group.period} />
-      <header className="lr-heading">
-        <div>
-          <h1>
-            {contribution.revising
-              ? 'Revisi Laporan Kelompok'
-              : 'Buat Laporan Kelompok'}
-          </h1>
-          <p>
-            Isi evaluasi untuk seluruh anggota kelompok dalam satu formulir.
-          </p>
-        </div>
-      </header>
-      <div className="lr-columns">
-        <ReportPanel
-          title="Kelompok & periode"
-          description="Lengkapi kelompok, periode, dan evaluasi. Bagian bertanda * wajib saat diterbitkan."
-        >
-          <fieldset
-            disabled={mutation.isPending || reloading}
-            className="lr-fields"
-          >
-            <ReportSelectionFields
-              group={group}
-              period={group.period}
-              tutorId={contribution.tutorId}
-              onChange={move}
-            />
-            <p className="lr-help">
-              {students.length} siswa · {contribution.live?.subject} ·{' '}
-              {sessions.length} pertemuan pada {monthLabel(group.period)}
-            </p>
-            {(
-              [
-                { key: 'material', label: 'Materi pembelajaran bulan ini *' },
-                {
-                  key: 'progress',
-                  label: 'Perkembangan & penguasaan konsep kelompok *',
-                },
-                {
-                  key: 'followUp',
-                  label: 'Hal yang perlu ditingkatkan & tindak lanjut *',
-                },
-                {
-                  key: 'parentNote',
-                  label: 'Catatan untuk orang tua (opsional)',
-                },
-              ] as const
-            ).map((field) => (
-              <div className="lr-field" key={field.key}>
-                <label htmlFor={'report-' + field.key}>{field.label}</label>
-                <textarea
-                  id={'report-' + field.key}
-                  rows={5}
-                  maxLength={field.key === 'parentNote' ? 5000 : 10000}
-                  value={content[field.key]}
-                  onChange={(event) => {
-                    setContent((current) => ({
-                      ...current,
-                      [field.key]: event.target.value,
-                    }))
-                    setSaved(false)
-                  }}
-                />
-              </div>
-            ))}
-          </fieldset>
-        </ReportPanel>
-        <aside className="lr-sidebar">
+      {flow ? (
+        <p className="mb-4 text-xs font-semibold text-muted-foreground">
+          {step === 'notes'
+            ? 'Langkah 2 dari 2 · Catatan per siswa'
+            : 'Langkah 1 dari 2 · Evaluasi kelompok'}
+        </p>
+      ) : null}
+      {renderHeading?.(
+        contribution.revising
+          ? 'Revisi Laporan Kelompok'
+          : 'Buat Laporan Kelompok',
+        group.period,
+        'Isi evaluasi untuk seluruh anggota kelompok dalam satu formulir.',
+      )}
+      {attendancePlacement === 'top' && step !== 'notes' ? (
+        <div className="mb-5">{attendanceSummary}</div>
+      ) : null}
+      <div hidden={step === 'notes'}>
+        <div className="lr-columns">
           <ReportPanel
-            title="Catatan per siswa"
-            description="Opsional. Catatan khusus hanya disertakan pada PDF siswa yang dituju."
+            title="Kelompok & periode"
+            description="Lengkapi kelompok, periode, dan evaluasi. Bagian bertanda * wajib saat diterbitkan."
           >
-            <ReportStudentNotes
-              students={students}
-              notes={notes}
-              onChange={setNotes}
-              onPendingChange={setPendingNote}
+            <fieldset
               disabled={mutation.isPending || reloading}
-            />
+              className="lr-fields"
+            >
+              <ReportSelectionFields
+                group={group}
+                period={group.period}
+                tutorId={contribution.tutorId}
+                onChange={move}
+              />
+              <p className="lr-help">
+                {students.length} siswa · {contribution.live?.subject} ·{' '}
+                {sessions.length} pertemuan pada {monthLabel(group.period)}
+              </p>
+              {(
+                [
+                  {
+                    key: 'material',
+                    label: 'Materi pembelajaran bulan ini',
+                    required: true,
+                  },
+                  {
+                    key: 'progress',
+                    label: 'Perkembangan & penguasaan konsep kelompok',
+                    required: true,
+                  },
+                  {
+                    key: 'followUp',
+                    label: 'Hal yang perlu ditingkatkan & tindak lanjut',
+                    required: true,
+                  },
+                  {
+                    key: 'parentNote',
+                    label: 'Catatan untuk orang tua (opsional)',
+                    required: false,
+                  },
+                ] as const
+              ).map((field) => (
+                <div className="lr-field" key={field.key}>
+                  <label htmlFor={'report-' + field.key}>
+                    {field.label}
+                    {field.required ? (
+                      <span className="text-[var(--color-danger)]"> *</span>
+                    ) : null}
+                  </label>
+                  <textarea
+                    id={'report-' + field.key}
+                    rows={5}
+                    maxLength={field.key === 'parentNote' ? 5000 : 10000}
+                    value={content[field.key]}
+                    onChange={(event) => {
+                      setContent((current) => ({
+                        ...current,
+                        [field.key]: event.target.value,
+                      }))
+                      setSaved(false)
+                    }}
+                  />
+                </div>
+              ))}
+            </fieldset>
           </ReportPanel>
-          <ReportPanel
-            title="Ringkasan Presensi"
-            description={'Rekap sesi tentor selama ' + monthLabel(group.period)}
-          >
-            <AttendanceSummary value={contribution.attendance} />
-          </ReportPanel>
-        </aside>
-      </div>
-      <footer className="lr-form-actions">
-        <div>
-          {!attendanceComplete ? (
-            <p>Lengkapi presensi seluruh sesi sebelum menerbitkan.</p>
-          ) : (
-            <p>Draft dapat disimpan sebelum seluruh evaluasi diisi.</p>
-          )}
-          {saved && !dirty ? (
-            <p role="status">Draft berhasil disimpan.</p>
+          {!flow ? (
+            <aside className="lr-sidebar">
+              <ReportPanel
+                title="Catatan per siswa"
+                description="Opsional. Catatan khusus hanya disertakan pada PDF siswa yang dituju."
+              >
+                <ReportStudentNotes
+                  students={students}
+                  notes={notes}
+                  onChange={setNotes}
+                  onPendingChange={setPendingNote}
+                  disabled={mutation.isPending || reloading}
+                />
+              </ReportPanel>
+              {attendancePlacement === 'sidebar' ? attendanceSummary : null}
+            </aside>
           ) : null}
         </div>
-        <div className="lr-actions">
-          <Button
-            type="button"
-            variant="outline"
+      </div>
+      {flow ? (
+        <div hidden={step !== 'notes'}>
+          <ReportStudentNotesScreen
+            students={students}
+            notes={notes}
+            onChange={setNotes}
+            onPendingChange={setPendingNote}
             disabled={mutation.isPending || reloading}
-            onClick={() => {
-              void navigate(
-                reportBase() + '/' + group.id + '?period=' + group.period,
-              )
-            }}
-          >
-            Batal
-          </Button>
-          <Button
-            type="submit"
-            variant="outline"
-            disabled={mutation.isPending || reloading}
-          >
-            {mutation.isPending ? 'Memproses...' : 'Simpan draft'}
-          </Button>
-          <Button
-            type="button"
-            disabled={mutation.isPending || reloading || !publishable}
-            onClick={() => submit('publish')}
-          >
-            Terbitkan
-          </Button>
+          />
         </div>
+      ) : null}
+      <footer className="lr-form-actions">
+        {step === 'group' ? (
+          <>
+            <p className="text-xs text-muted-foreground">
+              Lanjutkan ke catatan siswa untuk menyimpan draft atau menerbitkan
+              laporan.
+            </p>
+            <div className="lr-actions w-full">
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={mutation.isPending || reloading}
+              >
+                Lanjut
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div>
+              {!attendanceComplete ? (
+                <p>Lengkapi presensi seluruh sesi sebelum menerbitkan.</p>
+              ) : (
+                <p>Draft dapat disimpan sebelum seluruh evaluasi diisi.</p>
+              )}
+              {saved && !dirty ? (
+                <p role="status">Draft berhasil disimpan.</p>
+              ) : null}
+            </div>
+            <div className="lr-actions">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={mutation.isPending || reloading}
+                onClick={() => {
+                  void navigate(
+                    basePath + '/' + group.id + '?period=' + group.period,
+                  )
+                }}
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                variant="outline"
+                disabled={mutation.isPending || reloading}
+              >
+                {mutation.isPending ? 'Memproses...' : 'Simpan draft'}
+              </Button>
+              <Button
+                type="button"
+                disabled={mutation.isPending || reloading || !publishable}
+                onClick={() => submit('publish')}
+              >
+                Terbitkan
+              </Button>
+            </div>
+          </>
+        )}
         {validation ? <p role="alert">{validation}</p> : null}
         {mutation.isError ? (
           <ReportError

@@ -1,163 +1,24 @@
-import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Button } from '@/components/ui/button'
+import { useState, type ReactNode } from 'react'
 import { Select } from '@/components/ui/select'
-import {
-  Dialog,
-  DialogBody,
-  DialogButton,
-  DialogFooter,
-  DialogForm,
-} from '@/components/ui/dialog'
-import { getStoredAuthUser } from '@/lib/auth-session'
-import {
-  createReport,
-  reviseReport,
-  type ReportContribution,
-  type ReportGroupDetail,
-} from './api'
-import { useReportGroup, useReportMutation } from './hooks'
-import { dateLabel, monthLabel, reportBase, validPeriod } from './format'
+import type { ReportContribution, ReportGroupDetail } from './api'
+import { dateLabel, monthLabel } from './format'
 import {
   AttendanceSummary,
-  ReportBack,
   ReportBadge,
-  ReportError,
-  ReportLoading,
   ReportPanel,
   ReportPdfButton,
-  ReportShell,
 } from './ReportShared'
 
-export function StartReportButton({
+export function ReportDetailContent({
   group,
-  contribution,
+  renderActions,
 }: {
   group: ReportGroupDetail
-  contribution: ReportContribution
+  renderActions: (contribution: ReportContribution) => ReactNode
 }) {
-  const navigate = useNavigate()
-  const mutation = useReportMutation(createReport)
-  return (
-    <div>
-      <Button
-        disabled={mutation.isPending || !contribution.live?.sessions.length}
-        onClick={() =>
-          mutation.mutate(
-            {
-              studyGroupId: group.id,
-              period: group.period,
-              tutorId: contribution.tutorId,
-            },
-            {
-              onSuccess: () => {
-                void navigate(
-                  reportBase() +
-                    '/' +
-                    group.id +
-                    '/edit?period=' +
-                    group.period +
-                    '&tutor=' +
-                    contribution.tutorId,
-                )
-              },
-            },
-          )
-        }
-      >
-        {mutation.isPending ? 'Menyiapkan draft...' : 'Mulai draft'}
-      </Button>
-      {mutation.isError ? <ReportError error={mutation.error} /> : null}
-    </div>
-  )
-}
-function ReportRevisionDialog({
-  contribution,
-  onClose,
-}: {
-  contribution: ReportContribution
-  onClose: () => void
-}) {
-  const [reason, setReason] = useState('')
-  const mutation = useReportMutation(reviseReport)
-  return (
-    <Dialog
-      title="Buka Revisi Laporan"
-      description="Versi terbit tetap tersedia sampai revisi baru diterbitkan."
-      size="small"
-      isPending={mutation.isPending}
-      onDismiss={onClose}
-    >
-      <DialogForm
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (contribution.id)
-            mutation.mutate(
-              {
-                id: contribution.id,
-                version: contribution.version,
-                reason: reason.trim(),
-              },
-              { onSuccess: onClose },
-            )
-        }}
-      >
-        <DialogBody>
-          <p className="mb-4 text-sm font-semibold">{contribution.tutorName}</p>
-          <div className="lr-field">
-            <label htmlFor="report-revision-reason">Alasan revisi</label>
-            <textarea
-              id="report-revision-reason"
-              required
-              minLength={3}
-              maxLength={1000}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              disabled={mutation.isPending}
-            />
-          </div>
-          {mutation.isError ? <ReportError error={mutation.error} /> : null}
-        </DialogBody>
-        <DialogFooter>
-          <DialogButton
-            variant="outline"
-            disabled={mutation.isPending}
-            onClick={onClose}
-          >
-            Batal
-          </DialogButton>
-          <DialogButton
-            type="submit"
-            disabled={mutation.isPending || reason.trim().length < 3}
-          >
-            {mutation.isPending ? 'Membuka revisi...' : 'Buka revisi'}
-          </DialogButton>
-        </DialogFooter>
-      </DialogForm>
-    </Dialog>
-  )
-}
-export function ReportDetailPage() {
-  const { groupId = '' } = useParams()
-  const [params] = useSearchParams()
-  const period = validPeriod(params.get('period'))
-  const query = useReportGroup(groupId, period)
-  const [revision, setRevision] = useState<ReportContribution | null>(null)
   const [studentId, setStudentId] = useState('')
-  const admin = getStoredAuthUser()?.role !== 'tutor'
-  if (query.isPending)
-    return (
-      <ReportShell title="Detail Laporan">
-        <ReportLoading />
-      </ReportShell>
-    )
-  if (query.isError)
-    return (
-      <ReportShell title="Detail Laporan">
-        <ReportError error={query.error} retry={() => void query.refetch()} />
-      </ReportShell>
-    )
-  const group = query.data
+  const groupId = group.id
+  const period = group.period
   const students = [
     ...new Map(
       group.contributions
@@ -181,22 +42,7 @@ export function ReportDetailPage() {
       })) ?? [],
   )
   return (
-    <ReportShell title="Detail Laporan Kelompok">
-      <div>
-        <ReportBack period={period} />
-        <header className="lr-heading">
-          <div>
-            <h1>Detail Laporan Kelompok</h1>
-            <p>
-              Laporan perkembangan dari setiap tentor untuk seluruh anggota
-              kelompok.
-            </p>
-          </div>
-          {group.published ? (
-            <ReportPdfButton groupId={groupId} period={period} />
-          ) : null}
-        </header>
-      </div>
+    <>
       <section className="lr-metadata">
         <div>
           <span>Kelompok Belajar</span>
@@ -303,44 +149,7 @@ export function ReportDetailPage() {
                     Laporan tentor ini belum diterbitkan.
                   </p>
                 )}
-                {contribution.canEdit ? (
-                  <div className="lr-actions">
-                    {contribution.draft ? (
-                      <Button asChild variant="outline">
-                        <Link
-                          to={
-                            reportBase() +
-                            '/' +
-                            groupId +
-                            '/edit?period=' +
-                            period +
-                            '&tutor=' +
-                            contribution.tutorId
-                          }
-                        >
-                          {contribution.revising
-                            ? 'Isi revisi'
-                            : 'Lanjutkan draft'}
-                        </Link>
-                      </Button>
-                    ) : !contribution.published ? (
-                      <StartReportButton
-                        group={group}
-                        contribution={contribution}
-                      />
-                    ) : null}
-                    {admin &&
-                    contribution.published &&
-                    !contribution.revising ? (
-                      <Button
-                        variant="outline"
-                        onClick={() => setRevision(contribution)}
-                      >
-                        Buka revisi
-                      </Button>
-                    ) : null}
-                  </div>
-                ) : null}
+                {renderActions(contribution)}
                 {contribution.history.length ? (
                   <details className="lr-history">
                     <summary>
@@ -433,12 +242,6 @@ export function ReportDetailPage() {
             ))}
         </aside>
       </div>
-      {revision ? (
-        <ReportRevisionDialog
-          contribution={revision}
-          onClose={() => setRevision(null)}
-        />
-      ) : null}
-    </ReportShell>
+    </>
   )
 }

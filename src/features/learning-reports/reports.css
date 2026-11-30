@@ -368,6 +368,42 @@
   cursor: pointer;
   padding-block: var(--space-2);
 }
+.lr-tutor.lr-detail {
+  padding: var(--space-4);
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.lr-tutor.lr-detail h1 {
+  font-size: 20px;
+}
+.lr-tutor.lr-form-content .lr-columns,
+.lr-tutor.lr-form-content .lr-sidebar,
+.lr-tutor.lr-detail .lr-columns,
+.lr-tutor.lr-detail .lr-sidebar {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.lr-tutor.lr-detail .lr-panel {
+  padding: var(--space-4);
+}
+.lr-tutor.lr-detail .lr-contribution {
+  padding: var(--space-3);
+}
+.lr-tutor.lr-detail .lr-metadata {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+.lr-tutor.lr-detail .lr-metadata > :first-child {
+  grid-column: 1 / -1;
+}
+.lr-tutor.lr-detail .lr-row > div,
+.lr-tutor.lr-detail .lr-heading > div,
+.lr-tutor.lr-detail .lr-metadata > div {
+  min-width: 0;
+  max-width: 100%;
+}
 @media (max-width: 1023px) {
   .lr-columns {
     grid-template-columns: minmax(0, 1fr);
@@ -379,10 +415,6 @@
 @media (max-width: 639px) {
   .lr-form-content {
     padding: var(--space-4);
-  }
-  .lr-form-content form > .lr-back,
-  .lr-form-content form > .lr-heading {
-    display: none;
   }
   .lr-form-content .lr-columns > .lr-panel:first-child {
     padding: 0;

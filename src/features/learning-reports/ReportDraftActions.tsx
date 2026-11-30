@@ -1,0 +1,91 @@
+import { Link, useNavigate } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import {
+  createReport,
+  type ReportContribution,
+  type ReportGroupDetail,
+} from './api'
+import { useReportMutation } from './hooks'
+import type { ReportBasePath } from './format'
+import { ReportError } from './ReportShared'
+
+function StartReportButton({
+  group,
+  contribution,
+  basePath,
+}: {
+  group: ReportGroupDetail
+  contribution: ReportContribution
+  basePath: ReportBasePath
+}) {
+  const navigate = useNavigate()
+  const mutation = useReportMutation(createReport)
+  return (
+    <div>
+      <Button
+        disabled={mutation.isPending || !contribution.live?.sessions.length}
+        onClick={() =>
+          mutation.mutate(
+            {
+              studyGroupId: group.id,
+              period: group.period,
+              tutorId: contribution.tutorId,
+            },
+            {
+              onSuccess: () => {
+                void navigate(
+                  basePath +
+                    '/' +
+                    group.id +
+                    '/edit?period=' +
+                    group.period +
+                    '&tutor=' +
+                    contribution.tutorId,
+                )
+              },
+            },
+          )
+        }
+      >
+        {mutation.isPending ? 'Menyiapkan draft...' : 'Mulai draft'}
+      </Button>
+      {mutation.isError ? <ReportError error={mutation.error} /> : null}
+    </div>
+  )
+}
+export function ReportDraftActions({
+  group,
+  contribution,
+  basePath,
+}: {
+  group: ReportGroupDetail
+  contribution: ReportContribution
+  basePath: ReportBasePath
+}) {
+  if (!contribution.canEdit) return null
+  if (contribution.draft)
+    return (
+      <Button asChild variant="outline">
+        <Link
+          to={
+            basePath +
+            '/' +
+            group.id +
+            '/edit?period=' +
+            group.period +
+            '&tutor=' +
+            contribution.tutorId
+          }
+        >
+          {contribution.revising ? 'Isi revisi' : 'Lanjutkan draft'}
+        </Link>
+      </Button>
+    )
+  return !contribution.published ? (
+    <StartReportButton
+      group={group}
+      contribution={contribution}
+      basePath={basePath}
+    />
+  ) : null
+}

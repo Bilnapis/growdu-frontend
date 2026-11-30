@@ -21,7 +21,9 @@ export function ReportSelectionFields({
   return (
     <>
       <div className="lr-field">
-        <label htmlFor="report-group">Kelompok belajar *</label>
+        <label htmlFor="report-group">
+          Kelompok belajar <span className="text-[var(--color-danger)]">*</span>
+        </label>
         <Select
           id="report-group"
           value={group?.id ?? ''}
@@ -56,7 +58,9 @@ export function ReportSelectionFields({
         ) : null}
       </div>
       <div className="lr-field">
-        <label htmlFor="report-period">Periode laporan *</label>
+        <label htmlFor="report-period">
+          Periode laporan <span className="text-[var(--color-danger)]">*</span>
+        </label>
         <Input
           id="report-period"
           type="month"
@@ -70,7 +74,10 @@ export function ReportSelectionFields({
         />
       </div>
       <div className="lr-field">
-        <label htmlFor="report-tutor">Tentor pengisi laporan *</label>
+        <label htmlFor="report-tutor">
+          Tentor pengisi laporan{' '}
+          <span className="text-[var(--color-danger)]">*</span>
+        </label>
         <Select
           id="report-tutor"
           value={tutorId ?? ''}

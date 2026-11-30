@@ -1,4 +1,3 @@
-import { getStoredAuthUser } from '@/lib/auth-session'
 import { ApiError } from '@/services/api-client'
 import type { ReportStatus } from './api'
 
@@ -50,6 +49,4 @@ export function reportError(error: unknown) {
   return 'Laporan belum dapat diproses. Periksa koneksi lalu coba lagi.'
 }
 
-export function reportBase() {
-  return getStoredAuthUser()?.role === 'tutor' ? '/tutor/reports' : '/reports'
-}
+export type ReportBasePath = '/reports' | '/tutor/reports'
