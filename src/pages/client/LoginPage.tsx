@@ -256,7 +256,7 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
 
                 <div className="grid gap-2">
                   <Label htmlFor="password">Kata sandi</Label>
-                  <div className="flex rounded-md border border-input bg-[var(--color-surface)] focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+                  <div className="flex rounded-md border border-input bg-[var(--color-surface)] focus-within:ring-2 focus-within:ring-ring">
                     <Input
                       id="password"
                       name="password"
@@ -330,14 +330,13 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
             <br />
             Belajar lebih fokus.
           </h2>
-          <p>Kelola jadwal, siswa, dan laporan belajar dalam satu tempat.</p>
         </div>
         <Suspense fallback={<LoginIllustrationFallback />}>
           <DoodleCrewFooter
             wordmark="GROWDU"
             brand=""
             blurb=""
-            tagline="Langkah kecil hari ini, tumbuh hebat esok hari."
+            tagline="Helping education grow."
             columns={emptyFooterItems}
             actions={emptyFooterItems}
             legal={emptyFooterItems}
@@ -362,9 +361,7 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
           Lanjut
           <ArrowRight className="h-5 w-5" aria-hidden="true" />
         </Button>
-        <p className="login-copyright">
-          &copy; 2026 GrowDu. Helping Education Grow.
-        </p>
+        <p className="login-copyright">&copy; 2026 GrowDu.</p>
       </aside>
     </main>
   )

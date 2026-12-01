@@ -1,4 +1,6 @@
+import { useId, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { SidebarClose, SidebarOpen } from 'lucide-react'
 import {
   Link,
   Navigate,
@@ -48,14 +50,10 @@ function getActiveItem(pathname: string): SidebarClientItemId {
 }
 
 export function DashboardLayout() {
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+  const sidebarId = useId()
   const navigate = useNavigate()
   const location = useLocation()
-  const isReportForm = /^\/reports\/(?:new|[^/]+\/edit)\/?$/.test(
-    location.pathname,
-  )
-  const isStudyGroupDetail =
-    /^\/study-groups\/(?:new|[^/]+(?:\/edit)?)\/?$/.test(location.pathname)
-  const isScheduleDetail = /^\/schedule\/[^/]+\/?$/.test(location.pathname)
   const queryClient = useQueryClient()
   const user = getStoredAuthUser()
   const currentUserQuery = useCurrentUser()
@@ -96,9 +94,17 @@ export function DashboardLayout() {
       ? 'Memuat bimbel...'
       : (user?.tenantName ?? 'Bimbel'))
 
+  const accountName =
+    currentUser?.profileName?.trim() ||
+    user?.profileName?.trim() ||
+    user?.email ||
+    'Akun saya'
+
   return (
     <div className="min-h-screen bg-background text-foreground lg:flex">
       <SidebarClient
+        id={sidebarId}
+        collapsed={isSidebarCollapsed}
         className="lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto"
         activeItem={getActiveItem(location.pathname)}
         tenantLogoUrl={sidebarTenant?.logoUrl ?? null}
@@ -106,23 +112,43 @@ export function DashboardLayout() {
         userRole={user?.role ?? null}
         onItemSelect={handleItemSelect}
         visibleItems={visibleItems}
+        mobileAccountMenu={
+          <DashboardAccountMenu
+            accountName={accountName}
+            isLoggingOut={logoutMutation.isPending}
+            onLogout={() => logoutMutation.mutate()}
+            compact
+          />
+        }
       />
 
       <div className="min-w-0 flex-1">
-        {!isStudyGroupDetail && !isScheduleDetail && !isReportForm ? (
-          <header className="flex h-[61px] items-center justify-end border-b border-border bg-card px-5 py-3 lg:px-7">
-            <DashboardAccountMenu
-              accountName={
-                currentUser?.profileName?.trim() ||
-                user?.profileName?.trim() ||
-                user?.email ||
-                'Akun saya'
-              }
-              isLoggingOut={logoutMutation.isPending}
-              onLogout={() => logoutMutation.mutate()}
-            />
-          </header>
-        ) : null}
+        <header className="hidden h-[61px] items-center justify-end gap-3 border-b border-border bg-card px-5 py-3 lg:flex lg:px-7">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="mr-auto hidden shrink-0 text-muted-foreground lg:inline-flex"
+            aria-label={
+              isSidebarCollapsed ? 'Perluas sidebar' : 'Perkecil sidebar'
+            }
+            title={isSidebarCollapsed ? 'Perluas sidebar' : 'Perkecil sidebar'}
+            aria-expanded={!isSidebarCollapsed}
+            aria-controls={sidebarId}
+            onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
+          >
+            {isSidebarCollapsed ? (
+              <SidebarOpen className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <SidebarClose className="h-5 w-5" aria-hidden="true" />
+            )}
+          </Button>
+          <DashboardAccountMenu
+            accountName={accountName}
+            isLoggingOut={logoutMutation.isPending}
+            onLogout={() => logoutMutation.mutate()}
+          />
+        </header>
 
         <main className="min-w-0 p-5 sm:p-7">
           {user?.role === 'operator' && currentUserQuery.isPending ? (

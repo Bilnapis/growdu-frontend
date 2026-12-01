@@ -1,4 +1,4 @@
-import { CalendarDays, FileText, Plus, UsersRound } from 'lucide-react'
+import { CalendarDays, FileText, UsersRound } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { TutorPageHeader } from '@/components/TutorPageHeader'
 import { Button } from '@/components/ui/button'
@@ -43,15 +43,6 @@ export function TutorReportManagement() {
       <div className="mx-auto w-full max-w-[390px]">
         <TutorPageHeader title="Laporan Kelompok" />
         <div className="space-y-[18px] px-4 pt-[18px]">
-          <div className="flex justify-end">
-            <Button asChild size="sm">
-              <Link to={'/tutor/reports/new?period=' + period}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Buat laporan
-              </Link>
-            </Button>
-          </div>
-
           <div className="grid gap-3 min-[360px]:grid-cols-2">
             <div className="min-w-0 space-y-1.5">
               <Label htmlFor="tutor-reports-period" className="text-xs">

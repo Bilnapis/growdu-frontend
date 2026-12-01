@@ -1,18 +1,21 @@
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown, LogOut, UserRoundPen } from 'lucide-react'
+import { ChevronDown, LogOut, UserRound, UserRoundPen } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 type DashboardAccountMenuProps = {
   accountName: string
   isLoggingOut: boolean
   onLogout: () => void
+  compact?: boolean
 }
 
 export function DashboardAccountMenu({
   accountName,
   isLoggingOut,
   onLogout,
+  compact = false,
 }: DashboardAccountMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -99,7 +102,10 @@ export function DashboardAccountMenu({
         type="button"
         variant="ghost"
         size="sm"
-        className="max-w-full gap-2.5 px-0 hover:bg-transparent"
+        className={cn(
+          'max-w-full gap-2.5 px-0 hover:bg-transparent',
+          compact && 'h-11',
+        )}
         aria-label={`Menu akun ${accountName}`}
         aria-haspopup="menu"
         aria-expanded={isOpen}
@@ -111,11 +117,13 @@ export function DashboardAccountMenu({
           className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-soft)] text-xs font-semibold text-[var(--color-brand-800)]"
           aria-hidden="true"
         >
-          {initials}
+          {compact ? <UserRound className="h-5 w-5" /> : initials}
         </span>
-        <span className="max-w-[min(12rem,45vw)] truncate text-sm font-medium leading-5">
-          {isLoggingOut ? 'Keluar...' : accountName}
-        </span>
+        {!compact ? (
+          <span className="max-w-[min(12rem,45vw)] truncate text-sm font-medium leading-5">
+            {isLoggingOut ? 'Keluar...' : accountName}
+          </span>
+        ) : null}
         <ChevronDown
           className="h-4 w-4 shrink-0 text-muted-foreground"
           aria-hidden="true"

@@ -26,6 +26,9 @@ type DialogProps = {
   initialFocusSelector?: string
   returnFocusSelector?: string
   size?: 'default' | 'small' | 'medium'
+  placement?: 'center' | 'left'
+  headerLeading?: ReactNode
+  showCloseButton?: boolean
 }
 
 export function Dialog({
@@ -39,6 +42,9 @@ export function Dialog({
   initialFocusSelector,
   returnFocusSelector,
   size = 'default',
+  placement = 'center',
+  headerLeading,
+  showCloseButton = true,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -85,7 +91,10 @@ export function Dialog({
       aria-describedby={description ? descriptionId : undefined}
       aria-busy={isPending}
       className={cn(
-        `fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${size === 'small' ? 'max-w-[560px]' : size === 'medium' ? 'max-w-[652px]' : 'max-w-[840px]'} overflow-hidden rounded-xl border-0 bg-card p-0 text-foreground shadow-[var(--shadow-md)] backdrop:bg-[var(--color-modal-overlay)] open:flex open:flex-col`,
+        'fixed inset-0 overflow-hidden border-0 bg-card p-0 text-foreground shadow-[var(--shadow-md)] backdrop:bg-[var(--color-modal-overlay)] open:flex open:flex-col',
+        placement === 'left'
+          ? 'm-0 h-dvh max-h-dvh w-72 max-w-[calc(100vw-3rem)] rounded-none'
+          : `m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${size === 'small' ? 'max-w-[560px]' : size === 'medium' ? 'max-w-[652px]' : 'max-w-[840px]'} rounded-xl`,
         className,
       )}
       onCancel={(event) => {
@@ -106,7 +115,8 @@ export function Dialog({
       }}
     >
       <header className="flex shrink-0 items-center justify-between gap-3 p-5 sm:p-6">
-        <div className="min-w-0">
+        {headerLeading}
+        <div className="min-w-0 flex-1">
           <h2 id={titleId} className="text-xl font-bold">
             {title}
           </h2>
@@ -119,17 +129,19 @@ export function Dialog({
             </p>
           ) : null}
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="shrink-0"
-          disabled={isPending}
-          aria-label="Tutup dialog"
-          onClick={onDismiss}
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </Button>
+        {showCloseButton ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            disabled={isPending}
+            aria-label="Tutup dialog"
+            onClick={onDismiss}
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </Button>
+        ) : null}
       </header>
       {children}
     </dialog>,

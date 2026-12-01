@@ -40,33 +40,37 @@
 }
 
 @layer components {
-  .sidebar-client-navigation {
-    display: grid;
-    grid-template-rows: 0fr;
-    margin-top: 0;
+  .sidebar-client-drawer {
     opacity: 0;
-    visibility: hidden;
-    transition:
-      grid-template-rows var(--motion-slow),
-      margin-top var(--motion-slow),
-      opacity var(--motion-slow),
-      visibility var(--motion-slow);
+    transition: opacity var(--motion-fast);
   }
 
-  .sidebar-client-navigation[data-open='true'] {
-    grid-template-rows: 1fr;
-    margin-top: var(--space-4);
+  .sidebar-client-drawer[open] {
     opacity: 1;
-    visibility: visible;
   }
 
-  @screen lg {
-    .sidebar-client-navigation {
-      grid-template-rows: 1fr;
-      margin-top: var(--space-4);
-      opacity: 1;
-      visibility: visible;
-      transition: none;
+  @starting-style {
+    .sidebar-client-drawer[open] {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sidebar-client-drawer {
+      transform: translateX(-100%);
+      transition:
+        transform var(--motion-slow),
+        opacity var(--motion-slow);
+    }
+
+    .sidebar-client-drawer[open] {
+      transform: translateX(0);
+    }
+
+    @starting-style {
+      .sidebar-client-drawer[open] {
+        transform: translateX(-100%);
+      }
     }
   }
 
