@@ -89,10 +89,7 @@ export function AttendanceSummary({ value }: { value: ReportAttendance }) {
         {value.present} kehadiran dari {value.recorded} presensi tercatat.
       </p>
       {value.pending ? (
-        <p role="status">
-          {value.pending} presensi siswa belum dicatat. Lengkapi melalui menu
-          Jadwal sebelum menerbitkan.
-        </p>
+        <p role="status">{value.pending} presensi siswa belum dicatat.</p>
       ) : null}
     </div>
   )

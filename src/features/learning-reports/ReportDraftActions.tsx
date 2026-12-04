@@ -62,10 +62,17 @@ export function ReportDraftActions({
   contribution: ReportContribution
   basePath: ReportBasePath
 }) {
+  const isTutor = basePath === '/tutor/reports'
+  const draftLabel = isTutor ? 'Isi Laporan' : 'Lanjutkan draft'
   if (!contribution.canEdit) return null
   if (contribution.draft)
     return (
-      <Button asChild variant="outline">
+      <Button
+        asChild
+        variant={isTutor ? 'default' : 'outline'}
+        size="default"
+        className={isTutor ? 'mt-3 w-full' : undefined}
+      >
         <Link
           to={
             basePath +
@@ -77,7 +84,7 @@ export function ReportDraftActions({
             contribution.tutorId
           }
         >
-          {contribution.revising ? 'Isi revisi' : 'Lanjutkan draft'}
+          {contribution.revising ? 'Isi revisi' : draftLabel}
         </Link>
       </Button>
     )

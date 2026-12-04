@@ -121,6 +121,15 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+.lr-field textarea[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+.lr-field textarea[aria-invalid='true']:focus-visible {
+  outline-color: var(--color-danger);
+}
+.lr-field > .lr-field-error {
+  color: var(--color-danger);
+}
 .lr-help {
   color: var(--color-muted);
   font-size: 12px;
@@ -391,12 +400,9 @@
 }
 .lr-tutor.lr-detail .lr-metadata {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   padding: var(--space-4);
-}
-.lr-tutor.lr-detail .lr-metadata > :first-child {
-  grid-column: 1 / -1;
 }
 .lr-tutor.lr-detail .lr-row > div,
 .lr-tutor.lr-detail .lr-heading > div,

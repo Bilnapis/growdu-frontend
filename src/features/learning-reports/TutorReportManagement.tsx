@@ -169,23 +169,28 @@ function TutorReportCard({ group }: { group: ReportGroup }) {
       </div>
       <div className="my-3.5 border-t" />
       <div className="grid gap-3 text-xs">
-        <p className="flex items-center gap-2">
+        <div className="flex gap-2">
           <CalendarDays
-            className="h-[18px] w-[18px] shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-          {group.sessionCount} pertemuan · {group.studentCount} siswa
-        </p>
-        <div className="flex items-start gap-2">
-          <UsersRound
-            className="h-[18px] w-[18px] shrink-0 text-muted-foreground"
+            className="mt-0.5 h-[18px] w-[18px] shrink-0 text-muted-foreground"
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <p className="break-words font-semibold">{group.tutorNames}</p>
-            <p className="mt-1 text-muted-foreground">
-              {group.published}/{group.required} tentor terbit
+            <p className="text-[10px] text-muted-foreground">
+              Jumlah sesi dan siswa
             </p>
+            <p className="break-words text-xs font-semibold">
+              {group.sessionCount} pertemuan · {group.studentCount} siswa
+            </p>
+          </div>
+        </div>
+        <div className="flex items-start gap-2">
+          <UsersRound
+            className="mt-0.5 h-[18px] w-[18px] shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <p className="text-[10px] text-muted-foreground">Tentor</p>
+            <p className="break-words font-semibold">{group.tutorNames}</p>
           </div>
         </div>
       </div>

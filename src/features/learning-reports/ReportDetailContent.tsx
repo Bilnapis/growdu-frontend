@@ -53,10 +53,23 @@ export function ReportDetailContent({
           <strong>{monthLabel(period)}</strong>
         </div>
         <div>
-          <span>Cakupan</span>
+          <span>Jumlah sesi dan siswa</span>
           <strong>
-            {group.studentCount} siswa · {group.sessionCount} sesi ·{' '}
-            {group.required} tentor
+            {group.sessionCount} sesi · {group.studentCount} siswa
+          </strong>
+        </div>
+        <div>
+          <span>Tentor</span>
+          <strong>
+            {group.contributions.length
+              ? group.contributions
+                  .map(
+                    (contribution) =>
+                      contribution.published?.snapshot?.tutorName ??
+                      contribution.tutorName,
+                  )
+                  .join(', ')
+              : 'Belum ada tentor'}
           </strong>
         </div>
         <div>
@@ -144,11 +157,7 @@ export function ReportDetailContent({
                         </div>
                       ))}
                   </>
-                ) : (
-                  <p className="lr-help">
-                    Laporan tentor ini belum diterbitkan.
-                  </p>
-                )}
+                ) : null}
                 {renderActions(contribution)}
                 {contribution.history.length ? (
                   <details className="lr-history">

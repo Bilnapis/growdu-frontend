@@ -45,6 +45,29 @@ import { ApiError } from '@/services/api-client'
 import { ReportStudentNotes } from './ReportStudentNotes'
 import { ReportStudentNotesScreen } from './ReportStudentNotesScreen'
 
+const reportContentFields = [
+  {
+    key: 'material',
+    label: 'Materi pembelajaran bulan ini',
+    required: true,
+  },
+  {
+    key: 'progress',
+    label: 'Perkembangan & penguasaan konsep',
+    required: true,
+  },
+  {
+    key: 'followUp',
+    label: 'Hal yang perlu ditingkatkan & tindak lanjut',
+    required: true,
+  },
+  {
+    key: 'parentNote',
+    label: 'Catatan untuk orang tua (opsional)',
+    required: false,
+  },
+] as const
+
 type ReportFormContentProps = {
   basePath: ReportBasePath
   attendancePlacement?: 'top' | 'sidebar'
@@ -306,6 +329,9 @@ function ReportForm({
   )
   const [pendingNote, setPendingNote] = useState(false)
   const [validation, setValidation] = useState('')
+  const [touchedFields, setTouchedFields] = useState<
+    Partial<Record<keyof ReportContent, boolean>>
+  >({})
   const [saved, setSaved] = useState(false)
   const safeLeave = useRef(false)
   const mounted = useRef(true)
@@ -403,13 +429,10 @@ function ReportForm({
         s.students.length > 0 &&
         s.students.every((student) => student.status !== null),
     )
-  const publishable =
-    attendanceComplete &&
-    Boolean(
-      content.material.trim() &&
-      content.progress.trim() &&
-      content.followUp.trim(),
-    )
+  const requiredContentComplete = reportContentFields.every(
+    (field) => !field.required || Boolean(content[field.key].trim()),
+  )
+  const publishable = attendanceComplete && requiredContentComplete
   function submit(intent: 'save' | 'publish', event?: FormEvent) {
     event?.preventDefault()
     if (mutation.isPending || reloading) return
@@ -471,7 +494,8 @@ function ReportForm({
       onSubmit={(event) => {
         if (flow?.step === 'group') {
           event.preventDefault()
-          if (!mutation.isPending && !reloading) flow.onContinue()
+          if (!mutation.isPending && !reloading && requiredContentComplete)
+            flow.onContinue()
         } else submit('save', event)
       }}
     >
@@ -496,7 +520,7 @@ function ReportForm({
         <div className="lr-columns">
           <ReportPanel
             title="Kelompok & periode"
-            description="Lengkapi kelompok, periode, dan evaluasi. Bagian bertanda * wajib saat diterbitkan."
+            description="Lengkapi kelompok, periode, dan evaluasi."
           >
             <fieldset
               disabled={mutation.isPending || reloading}
@@ -512,52 +536,53 @@ function ReportForm({
                 {students.length} siswa · {contribution.live?.subject} ·{' '}
                 {sessions.length} pertemuan pada {monthLabel(group.period)}
               </p>
-              {(
-                [
-                  {
-                    key: 'material',
-                    label: 'Materi pembelajaran bulan ini',
-                    required: true,
-                  },
-                  {
-                    key: 'progress',
-                    label: 'Perkembangan & penguasaan konsep kelompok',
-                    required: true,
-                  },
-                  {
-                    key: 'followUp',
-                    label: 'Hal yang perlu ditingkatkan & tindak lanjut',
-                    required: true,
-                  },
-                  {
-                    key: 'parentNote',
-                    label: 'Catatan untuk orang tua (opsional)',
-                    required: false,
-                  },
-                ] as const
-              ).map((field) => (
-                <div className="lr-field" key={field.key}>
-                  <label htmlFor={'report-' + field.key}>
-                    {field.label}
-                    {field.required ? (
-                      <span className="text-[var(--color-danger)]"> *</span>
+              {reportContentFields.map((field) => {
+                const isRequired = Boolean(flow) && field.required
+                const invalid = Boolean(
+                  isRequired &&
+                  touchedFields[field.key] &&
+                  !content[field.key].trim(),
+                )
+                const helperId = 'report-' + field.key + '-helper'
+                return (
+                  <div className="lr-field" key={field.key}>
+                    <label htmlFor={'report-' + field.key}>
+                      {field.label}
+                      {field.required ? (
+                        <span className="text-[var(--color-danger)]"> *</span>
+                      ) : null}
+                    </label>
+                    <textarea
+                      id={'report-' + field.key}
+                      rows={5}
+                      maxLength={field.key === 'parentNote' ? 5000 : 10000}
+                      aria-required={isRequired || undefined}
+                      aria-invalid={invalid || undefined}
+                      aria-describedby={invalid ? helperId : undefined}
+                      value={content[field.key]}
+                      onBlur={() => {
+                        if (isRequired)
+                          setTouchedFields((current) => ({
+                            ...current,
+                            [field.key]: true,
+                          }))
+                      }}
+                      onChange={(event) => {
+                        setContent((current) => ({
+                          ...current,
+                          [field.key]: event.target.value,
+                        }))
+                        setSaved(false)
+                      }}
+                    />
+                    {invalid ? (
+                      <p id={helperId} className="lr-field-error">
+                        {field.label} wajib diisi.
+                      </p>
                     ) : null}
-                  </label>
-                  <textarea
-                    id={'report-' + field.key}
-                    rows={5}
-                    maxLength={field.key === 'parentNote' ? 5000 : 10000}
-                    value={content[field.key]}
-                    onChange={(event) => {
-                      setContent((current) => ({
-                        ...current,
-                        [field.key]: event.target.value,
-                      }))
-                      setSaved(false)
-                    }}
-                  />
-                </div>
-              ))}
+                  </div>
+                )
+              })}
             </fieldset>
           </ReportPanel>
           {!flow ? (
@@ -593,15 +618,22 @@ function ReportForm({
       <footer className="lr-form-actions">
         {step === 'group' ? (
           <>
-            <p className="text-xs text-muted-foreground">
-              Lanjutkan ke catatan siswa untuk menyimpan draft atau menerbitkan
-              laporan.
+            <p
+              id="report-continue-help"
+              className="text-xs text-muted-foreground"
+            >
+              {requiredContentComplete
+                ? 'Lanjutkan ke catatan siswa untuk menyimpan draft atau menerbitkan laporan.'
+                : 'Lengkapi semua kolom bertanda * untuk melanjutkan.'}
             </p>
             <div className="lr-actions w-full">
               <Button
                 type="submit"
                 className="w-full"
-                disabled={mutation.isPending || reloading}
+                disabled={
+                  mutation.isPending || reloading || !requiredContentComplete
+                }
+                aria-describedby="report-continue-help"
               >
                 Lanjut
               </Button>
