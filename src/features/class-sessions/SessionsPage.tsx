@@ -154,6 +154,7 @@ export function SessionsPage() {
 
       <SummaryCardGrid
         label="Ringkasan jadwal"
+        mobileColumns={2}
         isLoading={summaryQuery.isPending}
       >
         <SummaryCard

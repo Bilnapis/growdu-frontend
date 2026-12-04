@@ -16,6 +16,7 @@ type SummaryCardGridProps = {
   label: string
   children: ReactNode
   columns?: 2 | 3 | 4
+  mobileColumns?: 1 | 2
   isLoading?: boolean
 }
 
@@ -56,13 +57,14 @@ export function SummaryCardGrid({
   label,
   children,
   columns = 4,
+  mobileColumns = 1,
   isLoading = false,
 }: SummaryCardGridProps) {
   return (
     <section
       aria-label={label}
       aria-busy={isLoading}
-      className={`mt-5 grid min-w-0 gap-3 sm:grid-cols-2 ${columns === 4 ? 'xl:grid-cols-4' : columns === 3 ? 'xl:grid-cols-3' : ''}`}
+      className={`mt-5 grid min-w-0 gap-3 ${mobileColumns === 2 ? 'grid-cols-2' : 'grid-cols-1'} sm:grid-cols-2 ${columns === 4 ? 'xl:grid-cols-4' : columns === 3 ? 'xl:grid-cols-3' : ''}`}
     >
       {children}
     </section>

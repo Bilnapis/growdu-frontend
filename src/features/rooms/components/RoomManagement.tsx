@@ -107,7 +107,11 @@ export function RoomManagement() {
         </p>
       ) : null}
 
-      <SummaryCardGrid label="Ringkasan ruangan" isLoading={summary.isPending}>
+      <SummaryCardGrid
+        label="Ringkasan ruangan"
+        mobileColumns={2}
+        isLoading={summary.isPending}
+      >
         <SummaryCard
           icon={DoorOpen}
           label="Ruangan Aktif"

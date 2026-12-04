@@ -106,6 +106,7 @@ export function TutorManagement({
 
       <SummaryCardGrid
         label="Ringkasan tentor"
+        mobileColumns={2}
         isLoading={tutorsQuery.isPending}
       >
         <SummaryCard

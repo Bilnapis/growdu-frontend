@@ -107,6 +107,7 @@ export function StaffManagement() {
       ) : null}
       <SummaryCardGrid
         label="Ringkasan pegawai"
+        mobileColumns={2}
         columns={2}
         isLoading={activeQuery.isPending || inactiveQuery.isPending}
       >

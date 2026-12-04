@@ -101,6 +101,7 @@ export function AdminReportManagement() {
       </header>
       <SummaryCardGrid
         label={'Ringkasan laporan belajar periode ' + monthLabel(period)}
+        mobileColumns={2}
         columns={3}
         isLoading={summary.isPending}
       >

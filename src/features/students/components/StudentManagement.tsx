@@ -149,6 +149,7 @@ export function StudentManagement() {
 
       <SummaryCardGrid
         label="Ringkasan siswa"
+        mobileColumns={2}
         isLoading={summaryQuery.isPending}
       >
         {summary.map(([label, value, icon, tone]) => (

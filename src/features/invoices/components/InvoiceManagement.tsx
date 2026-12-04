@@ -115,6 +115,7 @@ export function InvoiceManagement() {
       ) : null}
       <SummaryCardGrid
         label="Ringkasan invoice SPP"
+        mobileColumns={2}
         isLoading={summary.isPending}
       >
         <SummaryCard

@@ -61,6 +61,7 @@ export function StudyGroupManagement({
       </header>
       <SummaryCardGrid
         label="Ringkasan kelompok belajar"
+        mobileColumns={2}
         isLoading={summary.isPending}
       >
         <SummaryCard

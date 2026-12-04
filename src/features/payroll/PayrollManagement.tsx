@@ -114,6 +114,7 @@ export function PayrollManagement() {
       ) : null}
       <SummaryCardGrid
         label="Ringkasan penggajian tentor"
+        mobileColumns={2}
         isLoading={summary.isPending}
       >
         <SummaryCard
