@@ -1,10 +1,7 @@
+import { TableEmptyState } from '@/components/ui/table-empty-state'
 import { useRef, useState } from 'react'
 import { Megaphone, Pencil, Trash2 } from 'lucide-react'
-import {
-  useLocation,
-  useNavigate,
-  useSearchParams,
-} from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { TableRowActions } from '@/components/ui/table-row-actions'
@@ -145,33 +142,6 @@ export function AnnouncementManagement() {
               Coba lagi
             </Button>
           </div>
-        ) : !query.isPending && !query.data?.data.length ? (
-          <div className="py-16 text-center">
-            <Megaphone
-              className="mx-auto mb-3 h-8 w-8 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <h2 className="font-bold">
-              {search || targetRole || page > 1
-                ? 'Pengumuman tidak ditemukan'
-                : 'Belum ada pengumuman'}
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {search || targetRole
-                ? 'Coba ubah pencarian atau filter target.'
-                : 'Buat pengumuman pertama untuk bimbel Anda.'}
-            </p>
-            {page > 1 ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="mt-4"
-                onClick={() => setFilter('page', '1')}
-              >
-                Kembali ke halaman pertama
-              </Button>
-            ) : null}
-          </div>
         ) : (
           <>
             <div
@@ -253,6 +223,21 @@ export function AnnouncementManagement() {
             </div>
           </>
         )}
+        {!query.isError && query.data?.data.length === 0 ? (
+          <TableEmptyState
+            icon={Megaphone}
+            title={
+              search || targetRole || page > 1
+                ? 'Pengumuman tidak ditemukan'
+                : 'Belum ada pengumuman'
+            }
+            description={
+              search || targetRole
+                ? 'Coba ubah pencarian atau filter target.'
+                : 'Buat pengumuman pertama untuk bimbel Anda.'
+            }
+          />
+        ) : null}
         {query.data && query.data.data.length > 0 ? (
           <TablePagination
             meta={query.data.meta}

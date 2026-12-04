@@ -1,3 +1,4 @@
+import { TableEmptyState } from '@/components/ui/table-empty-state'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CheckCheck, Eye, FileText, Settings, UsersRound } from 'lucide-react'
@@ -269,14 +270,11 @@ export function AdminReportManagement() {
               </table>
             </div>
             {list.data && list.data.data.length === 0 ? (
-              <div className="lr-empty">
-                <FileText aria-hidden="true" />
-                <h2>Belum ada kelompok pada pilihan ini</h2>
-                <p>
-                  Periksa filter dan periode. Kelompok muncul setelah memiliki
-                  sesi belajar pada bulan tersebut.
-                </p>
-              </div>
+              <TableEmptyState
+                icon={FileText}
+                title="Belum ada kelompok pada pilihan ini"
+                description="Periksa filter dan periode. Kelompok muncul setelah memiliki sesi belajar pada bulan tersebut."
+              />
             ) : null}
             {list.data && list.data.data.length > 0 ? (
               <TablePagination

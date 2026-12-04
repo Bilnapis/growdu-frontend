@@ -1,3 +1,4 @@
+import { TableEmptyState } from '@/components/ui/table-empty-state'
 import { useEffect, useState } from 'react'
 import {
   CalendarDays,
@@ -7,11 +8,7 @@ import {
   Users,
   Wrench,
 } from 'lucide-react'
-import {
-  useLocation,
-  useNavigate,
-  useSearchParams,
-} from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { TableRowActions } from '@/components/ui/table-row-actions'
 import { Select } from '@/components/ui/select'
@@ -174,8 +171,6 @@ export function RoomManagement() {
             forbidden={forbidden}
             onRetry={() => void rooms.refetch()}
           />
-        ) : !rooms.isPending && rooms.data.data.length === 0 ? (
-          <EmptyState filtered={Boolean(search || status)} />
         ) : (
           <>
             <div
@@ -260,6 +255,9 @@ export function RoomManagement() {
               </table>
             </div>
 
+            {rooms.data?.data.length === 0 ? (
+              <EmptyState filtered={Boolean(search || status)} />
+            ) : null}
             {rooms.data && rooms.data.data.length > 0 ? (
               <TablePagination
                 meta={rooms.data.meta}
@@ -339,32 +337,16 @@ function todayLabel(room: RoomListItem) {
 }
 
 function EmptyState({ filtered }: { filtered: boolean }) {
-  const navigate = useNavigate()
-
   return (
-    <div className="grid min-h-[360px] place-items-center py-12 text-center">
-      <div>
-        <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-blue-50 text-primary-text">
-          <DoorOpen className="h-6 w-6" />
-        </span>
-        <h2 className="mt-4 font-bold">
-          {filtered ? 'Ruangan tidak ditemukan' : 'Belum Ada Data Ruangan'}
-        </h2>
-        <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
-          {filtered
-            ? 'Ubah kata kunci atau filter untuk melihat data lain.'
-            : 'Tambahkan ruangan kelas agar dapat digunakan saat membuat kelompok belajar dan mendeteksi bentrok jadwal mengajar.'}
-        </p>
-        {!filtered ? (
-          <AddButton
-            className="mt-4"
-            onClick={() => void navigate('/rooms/new')}
-          >
-            Tambah Data
-          </AddButton>
-        ) : null}
-      </div>
-    </div>
+    <TableEmptyState
+      icon={DoorOpen}
+      title={filtered ? 'Ruangan tidak ditemukan' : 'Belum ada data ruangan'}
+      description={
+        filtered
+          ? 'Ubah kata kunci atau filter untuk melihat data lain.'
+          : 'Tambahkan ruangan kelas untuk digunakan saat membuat kelompok belajar.'
+      }
+    />
   )
 }
 

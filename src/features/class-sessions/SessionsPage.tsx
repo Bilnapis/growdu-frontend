@@ -1,3 +1,4 @@
+import { TableEmptyState } from '@/components/ui/table-empty-state'
 import {
   type FormEvent,
   type ReactNode,
@@ -259,16 +260,27 @@ export function SessionsPage() {
             </div>
           </div>
         ) : null}
-        {!calendarView && query.data?.data.length === 0 ? <EmptyState /> : null}
         {calendarView && query.data ? (
           <CalendarView sessions={query.data.data} tutor={tutor} from={from} />
         ) : null}
-        {!calendarView && (query.isPending || query.data?.data.length) ? (
+        {!calendarView &&
+        (query.isPending || (tutor ? query.data?.data.length : query.data)) ? (
           <ListView
             sessions={query.data?.data ?? []}
             tutor={tutor}
             pending={query.isPending}
           />
+        ) : null}
+        {!calendarView && query.data?.data.length === 0 ? (
+          tutor ? (
+            <EmptyState />
+          ) : (
+            <TableEmptyState
+              icon={CalendarDays}
+              title="Jadwal tidak ditemukan"
+              description="Ubah minggu, kata kunci, atau filter untuk melihat sesi lain."
+            />
+          )
         ) : null}
         {!calendarView && query.data && query.data.data.length > 0 ? (
           <TablePagination

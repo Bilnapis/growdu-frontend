@@ -129,35 +129,6 @@
   background: var(--color-danger-bg);
   color: var(--color-danger);
 }
-.invoice-empty {
-  min-height: 420px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-3);
-  text-align: center;
-  padding: var(--space-6);
-}
-.invoice-empty-icon {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border: 1px solid var(--color-brand-200);
-  border-radius: var(--radius-md);
-  background: var(--color-info-bg);
-  color: var(--color-primary-text);
-}
-.invoice-empty h2 {
-  font-size: 20px;
-  font-weight: 700;
-}
-.invoice-empty p {
-  font-size: 14px;
-  color: var(--color-muted);
-  max-width: 450px;
-}
 .invoice-detail-grid {
   display: grid;
   grid-template-columns: minmax(0, 2.25fr) minmax(280px, 1fr);

@@ -1,3 +1,4 @@
+import { TableEmptyState } from '@/components/ui/table-empty-state'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   BookOpen,
@@ -257,9 +258,11 @@ export function StudyGroupManagement({
           </div>
         ) : null}
         {groups.data?.data.length === 0 ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">
-            Belum ada kelompok belajar. Tambahkan kelompok pertama.
-          </p>
+          <TableEmptyState
+            icon={BookOpen}
+            title="Kelompok belajar tidak ditemukan"
+            description="Tambah kelompok belajar baru atau ubah filter pencarian."
+          />
         ) : null}
         {groups.data && groups.data.data.length > 0 ? (
           <TablePagination
@@ -290,7 +293,11 @@ function StudyGroupRowActions({
       label={group.name}
       actions={[
         { label: 'Lihat detail', icon: Eye, to: `/study-groups/${group.id}` },
-        { label: 'Ubah data', icon: Pencil, to: `/study-groups/${group.id}/edit` },
+        {
+          label: 'Ubah data',
+          icon: Pencil,
+          to: `/study-groups/${group.id}/edit`,
+        },
         {
           label: isActive ? 'Nonaktifkan kelompok' : 'Aktifkan kelompok',
           icon: isActive ? UserX : UserCheck,

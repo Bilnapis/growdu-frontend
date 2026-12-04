@@ -1,3 +1,4 @@
+import { TableEmptyState } from '@/components/ui/table-empty-state'
 import { useState, type FormEvent } from 'react'
 import {
   BookOpen,
@@ -46,7 +47,6 @@ export function StudentManagement() {
     limit: pageSize,
   })
   const [dialog, setDialog] = useState<DialogState>(null)
-  const [searchResetKey, setSearchResetKey] = useState(0)
   const [notice, setNotice] = useState('')
   const [actionError, setActionError] = useState('')
   const studentsQuery = useStudents(filters)
@@ -97,11 +97,6 @@ export function StudentManagement() {
           ? value
           : undefined,
     }))
-  }
-
-  function resetFilters() {
-    setFilters({ page: 1, limit: pageSize })
-    setSearchResetKey((current) => current + 1)
   }
 
   function toggleStatus(student: StudentListItem) {
@@ -179,7 +174,6 @@ export function StudentManagement() {
               Cari siswa
             </Label>
             <DebouncedSearchInput
-              key={searchResetKey}
               id="student-search"
               name="search"
               value={filters.search}
@@ -365,7 +359,7 @@ export function StudentManagement() {
               </table>
             </div>
             {studentsQuery.data && data.length === 0 ? (
-              <StudentsEmptyState onReset={resetFilters} />
+              <StudentsEmptyState />
             ) : null}
             {meta && data.length > 0 ? (
               <TablePagination
@@ -451,28 +445,13 @@ function StudentsErrorState({ onRetry }: { onRetry: () => void }) {
   )
 }
 
-function StudentsEmptyState({ onReset }: { onReset: () => void }) {
+function StudentsEmptyState() {
   return (
-    <div className="grid min-h-56 place-items-center text-center">
-      <div>
-        <Users
-          className="mx-auto h-7 w-7 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <h2 className="mt-3 font-semibold">Siswa tidak ditemukan</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Coba kata kunci lain atau ubah filter pencarian.
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          className="mt-4"
-          onClick={onReset}
-        >
-          Reset filter
-        </Button>
-      </div>
-    </div>
+    <TableEmptyState
+      icon={Users}
+      title="Siswa tidak ditemukan"
+      description="Coba kata kunci lain atau ubah filter pencarian."
+    />
   )
 }
 

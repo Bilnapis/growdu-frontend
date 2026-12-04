@@ -1,3 +1,4 @@
+import { TableEmptyState } from '@/components/ui/table-empty-state'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { UserRoundX, UsersRound } from 'lucide-react'
@@ -270,14 +271,16 @@ export function StaffManagement() {
               ))}
             </tbody>
           </table>
-          {!staffQuery.isPending &&
-          !staffQuery.isError &&
-          filteredStaff.length === 0 ? (
-            <p className="px-6 py-10 text-center text-sm text-muted-foreground">
-              Pegawai yang dicari tidak ditemukan.
-            </p>
-          ) : null}
         </div>
+        {!staffQuery.isPending &&
+        !staffQuery.isError &&
+        filteredStaff.length === 0 ? (
+          <TableEmptyState
+            icon={UsersRound}
+            title="Pegawai tidak ditemukan"
+            description="Tambah pegawai baru atau ubah filter pencarian."
+          />
+        ) : null}
 
         {meta && filteredStaff.length > 0 ? (
           <TablePagination

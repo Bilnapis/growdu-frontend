@@ -1,3 +1,4 @@
+import { TableEmptyState } from '@/components/ui/table-empty-state'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Banknote, CalendarClock, Settings, Wallet } from 'lucide-react'
@@ -298,29 +299,15 @@ export function PayrollManagement() {
               </table>
             </div>
             {list.data && list.data.data.length === 0 ? (
-              <div className="grid min-h-56 place-items-center text-center">
-                <div>
-                  <Wallet
-                    className="mx-auto h-7 w-7 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <h2 className="mt-3 font-semibold">
-                    Belum ada data penggajian
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {Object.values(filters).some((v) => typeof v === 'string')
-                      ? 'Tidak ada penggajian yang sesuai dengan filter.'
-                      : 'Buat slip gaji baru untuk tentor Anda.'}
-                  </p>
-                  <AddButton
-                    className="mt-4"
-                    disabled={!settings.data?.configured}
-                    onClick={() => setDialog('generate')}
-                  >
-                    Buat Penggajian
-                  </AddButton>
-                </div>
-              </div>
+              <TableEmptyState
+                icon={Wallet}
+                title="Belum ada data penggajian"
+                description={
+                  Object.values(filters).some((v) => typeof v === 'string')
+                    ? 'Tidak ada penggajian yang sesuai dengan filter.'
+                    : 'Buat slip gaji baru untuk tentor Anda.'
+                }
+              />
             ) : null}
             {list.data && list.data.data.length > 0 ? (
               <TablePagination

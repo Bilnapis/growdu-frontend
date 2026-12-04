@@ -1,3 +1,4 @@
+import { TableEmptyState } from '@/components/ui/table-empty-state'
 import { type FormEvent, useMemo } from 'react'
 import {
   BookOpen,
@@ -135,9 +136,7 @@ export function TutorManagement({
         />
       </SummaryCardGrid>
 
-      <section
-        className="relative mt-5 min-h-[560px] rounded-lg border bg-card p-4 text-card-foreground shadow-none sm:p-[18px]"
-      >
+      <section className="relative mt-5 min-h-[560px] rounded-lg border bg-card p-4 text-card-foreground shadow-none sm:p-[18px]">
         <form
           className="flex flex-col gap-3 md:flex-row md:items-center"
           onSubmit={handleFilterSubmit}
@@ -305,9 +304,12 @@ export function TutorManagement({
                                 tutor.status === 'active'
                                   ? 'Nonaktifkan tentor'
                                   : 'Aktifkan tentor',
-                              icon: tutor.status === 'active' ? UserX : UserCheck,
+                              icon:
+                                tutor.status === 'active' ? UserX : UserCheck,
                               tone:
-                                tutor.status === 'active' ? 'danger' : 'success',
+                                tutor.status === 'active'
+                                  ? 'danger'
+                                  : 'success',
                               disabled: updateMutation.isPending,
                               onSelect: () => handleToggleTutorStatus(tutor),
                             },
@@ -370,18 +372,11 @@ function ErrorState() {
 
 function EmptyState() {
   return (
-    <div className="grid min-h-48 place-items-center p-6 text-center">
-      <div>
-        <GraduationCap
-          className="mx-auto h-6 w-6 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <p className="mt-3 font-medium">Tentor tidak ditemukan</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Tambah tentor baru atau ubah filter pencarian.
-        </p>
-      </div>
-    </div>
+    <TableEmptyState
+      icon={GraduationCap}
+      title="Tentor tidak ditemukan"
+      description="Tambah tentor baru atau ubah filter pencarian."
+    />
   )
 }
 

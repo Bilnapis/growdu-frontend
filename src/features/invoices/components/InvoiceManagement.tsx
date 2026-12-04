@@ -1,3 +1,4 @@
+import { TableEmptyState } from '@/components/ui/table-empty-state'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
@@ -210,23 +211,6 @@ export function InvoiceManagement() {
               retry={() => void invoices.refetch()}
             />
           </div>
-        ) : !invoices.isPending && invoices.data.data.length === 0 ? (
-          <div className="invoice-empty">
-            <div className="invoice-empty-icon">
-              <ReceiptText size={28} aria-hidden="true" />
-            </div>
-            <h2>Belum ada invoice</h2>
-            <p>
-              Tidak ada invoice yang sesuai filter. Invoice otomatis diterbitkan
-              setiap bulan untuk siswa aktif yang sudah memiliki tarif SPP.
-            </p>
-            <AddButton
-              disabled={!settings.data}
-              onClick={() => setDialog('generate')}
-            >
-              Generate Invoice
-            </AddButton>
-          </div>
         ) : (
           <>
             <div
@@ -283,6 +267,13 @@ export function InvoiceManagement() {
                 </tbody>
               </table>
             </div>
+            {invoices.data?.data.length === 0 ? (
+              <TableEmptyState
+                icon={ReceiptText}
+                title="Belum ada invoice"
+                description="Tidak ada invoice yang sesuai filter. Invoice otomatis diterbitkan setiap bulan untuk siswa aktif yang sudah memiliki tarif SPP."
+              />
+            ) : null}
             {invoices.data && invoices.data.data.length > 0 ? (
               <TablePagination
                 meta={invoices.data.meta}
