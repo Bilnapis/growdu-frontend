@@ -24,8 +24,8 @@ const dateFormatter = new Intl.DateTimeFormat('id-ID', {
 const quickActions = [
   { label: 'Jadwal', icon: CalendarDays, to: '/tutor/sessions' },
   { label: 'Siswa', icon: UsersRound, to: '/tutor/students' },
-  { label: 'Slip Gaji', icon: Wallet, to: '/tutor/payroll' },
   { label: 'Laporan', icon: FileText, to: '/tutor/reports' },
+  { label: 'Slip Gaji', icon: Wallet, to: '/tutor/payroll' },
 ] as const
 
 function getFirstName(name: string | null) {

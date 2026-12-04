@@ -9,10 +9,8 @@ import {
   PayrollDetailPage,
   PayrollPaymentPage,
 } from '@/pages/client/PayrollPage'
-import {
-  TutorPayrollPage,
-  TutorPayrollDetailPage,
-} from '@/features/payroll/TutorPayrollPage'
+import { TutorPayrollPage } from '@/features/payroll/TutorPayrollPage'
+import { TutorPayrollDetailPage } from '@/features/payroll/TutorPayrollDetailPage'
 import { InvoiceDetailPage } from '@/pages/client/InvoiceDetailPage'
 import { InvoicePaymentPage } from '@/pages/client/InvoicePaymentPage'
 import { AnnouncementsPage } from '@/pages/client/AnnouncementsPage'

@@ -24,6 +24,7 @@ import {
 } from './PayrollShared'
 import { EditPayrollDialog, ReversePayrollDialog } from './PayrollDialogs'
 import { PayrollPaymentDialog } from './PayrollPaymentView'
+import { TutorPayrollItems } from './TutorPayrollItems'
 
 const eventLabels: Record<string, string> = {
   generated: 'Penggajian dibuat',
@@ -78,14 +79,16 @@ export function PayrollDetailView({
   const activePayment = p.payments.find((payment) => !payment.reversedAt)
   const base = tutor ? '/tutor/payroll' : '/payroll'
   return (
-    <div className="payroll">
-      <DetailBackLink to={base}>
-        {tutor ? 'Kembali ke daftar slip gaji' : 'Kembali ke daftar penggajian'}
-      </DetailBackLink>
+    <div className={tutor ? 'payroll payroll-tutor-detail' : 'payroll'}>
+      {!tutor ? (
+        <DetailBackLink to={base}>Kembali ke daftar penggajian</DetailBackLink>
+      ) : null}
       <header className="payroll-header">
-        <div>
-          <h1>{tutor ? 'Slip Gaji' : 'Detail Penggajian'}</h1>
-        </div>
+        {!tutor ? (
+          <div>
+            <h1>Detail Penggajian</h1>
+          </div>
+        ) : null}
         <div className="payroll-actions">
           {p.status === 'paid' ? (
             <PayrollPdfButton payroll={p} tutor={tutor} />
@@ -183,7 +186,11 @@ export function PayrollDetailView({
               ) : undefined
             }
           >
-            <PayrollTable payroll={p} />
+            {tutor ? (
+              <TutorPayrollItems payroll={p} />
+            ) : (
+              <PayrollTable payroll={p} />
+            )}
           </PayrollPanel>
           {!tutor && p.sources.length ? (
             <details className="payroll-panel payroll-history-panel group" open>

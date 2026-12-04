@@ -380,6 +380,57 @@
   background: var(--color-neutral-50);
   padding: var(--space-4);
 }
+.payroll-tutor-detail {
+  display: grid;
+  gap: var(--space-4);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.payroll-tutor-detail .payroll-header {
+  justify-content: flex-end;
+  margin-bottom: 0;
+}
+.payroll-tutor-detail .payroll-grid,
+.payroll-tutor-detail .payroll-metadata,
+.payroll-tutor-detail .payroll-contact {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.payroll-tutor-detail .payroll-stack {
+  gap: var(--space-4);
+}
+.payroll-tutor-detail .payroll-panel,
+.payroll-tutor-detail .payroll-metadata {
+  padding: var(--space-4);
+}
+.payroll-tutor-detail .payroll-header > div,
+.payroll-tutor-detail .payroll-contact > div {
+  min-width: 0;
+  max-width: 100%;
+  grid-column: auto;
+}
+.payroll-tutor-detail .payroll-panel-heading h2 {
+  font-size: 15px;
+  font-weight: 650;
+}
+.payroll-tutor-detail .payroll-panel-heading p {
+  font-size: 12px;
+}
+.payroll-tutor-detail .payroll-metadata dt,
+.payroll-tutor-detail .payroll-contact dt {
+  font-size: 11px;
+}
+.payroll-tutor-detail .payroll-metadata dd,
+.payroll-tutor-detail .payroll-contact dd {
+  font-size: 13px;
+}
+.payroll-tutor-detail .payroll-payment-info > div {
+  display: grid;
+  gap: var(--space-1);
+}
+.payroll-tutor-detail .payroll-payment-info dd {
+  text-align: start;
+}
 @media (max-width: 1100px) {
   .payroll-grid {
     grid-template-columns: minmax(0, 1fr);
