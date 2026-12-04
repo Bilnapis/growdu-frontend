@@ -43,7 +43,7 @@ export function StudyGroupManagement({
   const status = useUpdateStudyGroupStatus()
   return (
     <div className="min-w-0 space-y-5 text-[var(--color-text)]">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="space-y-1">
           <h1
             id="tutors-title"

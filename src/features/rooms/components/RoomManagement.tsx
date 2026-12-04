@@ -91,11 +91,9 @@ export function RoomManagement() {
             jadwal.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2.5">
-          <AddButton onClick={() => void navigate('/rooms/new')}>
-            Tambah Ruangan
-          </AddButton>
-        </div>
+        <AddButton onClick={() => void navigate('/rooms/new')}>
+          Tambah Ruangan
+        </AddButton>
       </header>
 
       {flash ? (

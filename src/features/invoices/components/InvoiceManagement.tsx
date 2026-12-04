@@ -78,7 +78,7 @@ export function InvoiceManagement() {
             Kelola tagihan SPP bulanan siswa dan status pembayaran.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
           <Button
             variant="outline"
             size="sm"

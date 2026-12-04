@@ -116,9 +116,9 @@ export function SessionsPage() {
               : 'Kelola sesi pertemuan, penugasan tentor, dan alokasi ruangan.'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid min-w-0 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
           <div
-            className="flex rounded-md bg-[var(--color-bg-alt)] p-[3px]"
+            className="grid grid-cols-2 rounded-md bg-[var(--color-bg-alt)] p-[3px] sm:flex"
             aria-label="Pilihan tampilan jadwal"
           >
             <button
@@ -138,11 +138,11 @@ export function SessionsPage() {
               Kalender
             </button>
           </div>
-          <div className="flex  items-center gap-1.5 rounded-md border border-border bg-card px-1.5 py-1.5">
+          <div className="flex items-center justify-between gap-1.5 rounded-md border border-border bg-card px-1.5 py-1.5 sm:justify-start">
             <WeekButton label="Minggu sebelumnya" onClick={() => week(-7)}>
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </WeekButton>
-            <span className="whitespace-nowrap px-1 text-xs font-semibold">
+            <span className="min-w-0 px-1 text-center text-xs font-semibold sm:whitespace-nowrap">
               {weekRangeLabel(from, to)}
             </span>
             <WeekButton label="Minggu berikutnya" onClick={() => week(7)}>

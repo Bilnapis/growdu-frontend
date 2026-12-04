@@ -83,7 +83,7 @@ export function AdminReportManagement() {
             kelompok.
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2.5">
+        <div className="grid shrink-0 grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
           <Button
             variant="outline"
             size="sm"
