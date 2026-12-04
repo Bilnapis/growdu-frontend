@@ -28,6 +28,7 @@ import type { InvoiceFilters, InvoiceListItem } from '../api/invoices-api'
 import { InvoiceError, InvoiceStatusBadge } from './InvoiceShared'
 import { GenerateInvoicesDialog, InvoiceSettingsDialog } from './InvoiceDialogs'
 import { InvoicePaymentDialog } from './InvoicePaymentForm'
+import { InvoicePeriodFilter } from './InvoicePeriodFilter'
 import '../invoices.css'
 
 export function InvoiceManagement() {
@@ -154,27 +155,12 @@ export function InvoiceManagement() {
               aria-label="Cari nomor invoice atau siswa"
             />
           </div>
-          <div>
-            <label className="sr-only" htmlFor="invoice-period">
-              Periode
-            </label>
-            <input
-              id="invoice-period"
-              className="invoice-select"
-              type="month"
-              value={month}
-              onChange={(event) => filter('period', event.target.value)}
-            />
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => filter('period', '')}
-          >
-            Semua periode
-          </Button>
+          <InvoicePeriodFilter
+            value={month}
+            onChange={(value) => filter('period', value)}
+          />
           <Select
-            className="h-10 min-w-[176px] text-[13px]"
+            className="h-10 min-w-28 text-[13px] font-semibold"
             aria-label="Filter status invoice"
             value={filters.status ?? ''}
             onChange={(event) => filter('status', event.target.value)}
@@ -185,7 +171,7 @@ export function InvoiceManagement() {
             <option value="overdue">Terlambat</option>
           </Select>
           <Select
-            className="h-10 min-w-[176px] text-[13px]"
+            className="h-10 min-w-28 text-[13px] font-semibold"
             aria-label="Filter kelompok belajar"
             value={filters.groupId ?? ''}
             onChange={(event) => filter('groupId', event.target.value)}

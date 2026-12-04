@@ -6,6 +6,7 @@ import {
   useSearchParams,
 } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/select'
 import { TableRowActions } from '@/components/ui/table-row-actions'
 import { DebouncedSearchInput } from '@/components/ui/debounced-search-input'
 import { TableSkeletonRows } from '@/components/ui/table-skeleton-rows'
@@ -51,7 +52,6 @@ export function AnnouncementManagement() {
   const location = useLocation()
   const locationSearch = location.search
   const state: unknown = location.state
-  const targetRef = useRef<HTMLSelectElement>(null)
   const pageValue = Number(params.get('page') ?? 1)
   const page = Number.isSafeInteger(pageValue) && pageValue > 0 ? pageValue : 1
   const search = params.get('search')?.trim().slice(0, 100) || undefined
@@ -117,12 +117,11 @@ export function AnnouncementManagement() {
           <label className="sr-only" htmlFor="announcement-role-filter">
             Filter target role
           </label>
-          <select
-            ref={targetRef}
+          <Select
             id="announcement-role-filter"
             value={targetRole ?? ''}
             onChange={(event) => setFilter('targetRole', event.target.value)}
-            className="h-10 rounded-md border border-input bg-card px-3 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-10 min-w-28 text-[13px] font-semibold"
           >
             <option value="">Semua target</option>
             {Object.entries(targetLabels).map(([value, label]) => (
@@ -130,7 +129,7 @@ export function AnnouncementManagement() {
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         {query.isError ? (
           <div role="alert" className="py-16 text-center">

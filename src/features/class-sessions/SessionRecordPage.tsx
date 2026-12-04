@@ -5,11 +5,7 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router-dom'
-import {
-  CheckCheck,
-  CircleCheckBig,
-  TriangleAlert,
-} from 'lucide-react'
+import { CircleCheckBig, TriangleAlert } from 'lucide-react'
 import { TutorPageHeader } from '@/components/TutorPageHeader'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/services/api-client'
@@ -19,40 +15,10 @@ import {
   useSaveSession,
   sessionDateLabel,
   type ClassSession,
-  type AttendanceStatus,
   type SessionRecord,
 } from './api'
+import { SessionAttendanceFields } from './SessionAttendanceFields'
 
-const statuses: {
-  value: AttendanceStatus
-  label: string
-  selectedClassName: string
-}[] = [
-  {
-    value: 'present',
-    label: 'Hadir',
-    selectedClassName:
-      'border-[var(--color-success)] bg-[var(--color-success-bg)] text-[var(--color-success)]',
-  },
-  {
-    value: 'excused',
-    label: 'Izin',
-    selectedClassName:
-      'border-primary bg-[var(--color-primary-soft)] text-primary-text',
-  },
-  {
-    value: 'sick',
-    label: 'Sakit',
-    selectedClassName:
-      'border-[var(--color-warning)] bg-[var(--color-warning-bg)] text-[var(--color-warning)]',
-  },
-  {
-    value: 'absent',
-    label: 'Alpha',
-    selectedClassName:
-      'border-[var(--color-danger)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]',
-  },
-]
 const fieldClass =
   'mt-[7px] w-full resize-none rounded-md border bg-card p-3 text-xs font-normal leading-[1.5] focus-visible:ring-2 focus-visible:ring-ring'
 export function SessionRecordPage() {
@@ -141,13 +107,6 @@ export function SessionRecordForm({
     return () => window.removeEventListener('beforeunload', handler)
   }, [dirty])
   const count = students.filter((s) => s.status !== null).length
-  function update(studentId: string, status: AttendanceStatus) {
-    setStudents((current) =>
-      current.map((s) => (s.studentId === studentId ? { ...s, status } : s)),
-    )
-    setDirty(true)
-    setSaved(false)
-  }
   function submit(event: FormEvent) {
     event.preventDefault()
     if (
@@ -220,123 +179,15 @@ export function SessionRecordForm({
         ) : null}
         <form onSubmit={submit} className="p-3.5">
           {step === 'attendance' ? (
-            <>
-              <div className="mb-3.5 flex items-center justify-between gap-2">
-                <p className="rounded-md px-2.5 py-1.5 text-xs font-extrabold leading-[1.3] text-muted-foreground">
-                  {students.length} siswa
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-[34px] px-4 text-[13px] font-semibold"
-                  disabled={
-                    readonly || mutation.isPending || saved || !students.length
-                  }
-                  onClick={() => {
-                    setStudents((current) =>
-                      current.map((s) => ({ ...s, status: 'present' })),
-                    )
-                    setDirty(true)
-                  }}
-                >
-                  <CheckCheck size={16} />
-                  Tandai Semua Hadir
-                </Button>
-              </div>
-              {!students.length ? (
-                <p role="status">
-                  Belum ada siswa pada sesi ini. Hubungi admin.
-                </p>
-              ) : null}
-              <div className="grid gap-2.5">
-                {students.map((student) => (
-                  <article
-                    key={student.studentId}
-                    className="rounded-lg border bg-card p-3.5"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary-soft text-[15px] font-extrabold text-primary-text"
-                      >
-                        {student.name.slice(0, 1)}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-sm font-bold leading-[1.3]">
-                          {student.name}
-                        </h3>
-                        <p className="mt-0.5 truncate text-xs font-medium leading-[1.3] text-muted-foreground">
-                          {student.school} - {student.educationLevel}
-                        </p>
-                      </div>
-                    </div>
-                    <fieldset
-                      disabled={readonly || mutation.isPending || saved}
-                      className="mt-3.5 grid grid-cols-4 gap-1.5 disabled:pointer-events-none disabled:opacity-60"
-                    >
-                      <legend className="sr-only">
-                        Presensi {student.name}
-                      </legend>
-                      {statuses.map((option) => (
-                        <label
-                          key={option.value}
-                          className={
-                            'flex h-[26px] cursor-pointer items-center justify-center rounded-md border px-2 text-xs font-extrabold leading-[1.3] transition-colors ' +
-                            (student.status === option.value
-                              ? option.selectedClassName
-                              : 'border-input bg-card text-muted-foreground hover:bg-accent')
-                          }
-                        >
-                          <input
-                            className="sr-only"
-                            type="radio"
-                            name={'status-' + student.studentId}
-                            value={option.value}
-                            checked={student.status === option.value}
-                            onChange={() =>
-                              update(student.studentId, option.value)
-                            }
-                          />
-                          {option.label}
-                        </label>
-                      ))}
-                    </fieldset>
-                    {student.status && student.status !== 'present' ? (
-                      <label className="mt-3.5 block">
-                        <span className="sr-only">
-                          Keterangan{' '}
-                          {
-                            statuses.find((s) => s.value === student.status)
-                              ?.label
-                          }{' '}
-                          untuk {student.name}
-                        </span>
-                        <input
-                          maxLength={1000}
-                          disabled={readonly || mutation.isPending || saved}
-                          className="h-[38px] w-full rounded-md border bg-card px-2.5 text-[11px] text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                          value={student.note ?? ''}
-                          placeholder={`Tulis keterangan ${statuses
-                            .find((status) => status.value === student.status)
-                            ?.label.toLowerCase()}...`}
-                          onChange={(event) => {
-                            setStudents((current) =>
-                              current.map((s) =>
-                                s.studentId === student.studentId
-                                  ? { ...s, note: event.target.value }
-                                  : s,
-                              ),
-                            )
-                            setDirty(true)
-                          }}
-                        />
-                      </label>
-                    ) : null}
-                  </article>
-                ))}
-              </div>
-            </>
+            <SessionAttendanceFields
+              students={students}
+              disabled={readonly || mutation.isPending || saved}
+              onChange={(nextStudents) => {
+                setStudents(nextStudents)
+                setDirty(true)
+                setSaved(false)
+              }}
+            />
           ) : (
             <div className="grid gap-3">
               <label className="block text-xs font-bold leading-[1.35]">

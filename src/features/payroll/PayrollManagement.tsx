@@ -13,7 +13,7 @@ import { TablePagination } from '@/components/ui/table-pagination'
 import { TableSkeletonRows } from '@/components/ui/table-skeleton-rows'
 import type { PayrollFilters } from './api'
 import { usePayrolls, usePayrollSettings, usePayrollSummary } from './hooks'
-import { dateLabel, rangeLabel, rupiah } from './format'
+import { dateLabel, rangeLabel, rupiah, todayWib } from './format'
 import { PayrollBadge, PayrollError } from './PayrollShared'
 import { GeneratePayrollDialog, PayrollSettingsDialog } from './PayrollDialogs'
 import { PayrollRowActions } from './PayrollRowActions'
@@ -25,11 +25,12 @@ export function PayrollManagement() {
   const [dialog, setDialog] = useState<'settings' | 'generate' | null>(null)
   const [message, setMessage] = useState('')
   const status = params.get('status')
+  const month = params.get('month') ?? todayWib().slice(0, 7)
   const filters: PayrollFilters = {
     page: Math.max(1, Number(params.get('page')) || 1),
     limit: 20,
     search: params.get('search') || undefined,
-    month: params.get('month') || undefined,
+    month: month || undefined,
     tutorId: params.get('tutorId') || undefined,
     status:
       status === 'paid' || status === 'unpaid' || status === 'overdue'
@@ -47,7 +48,7 @@ export function PayrollManagement() {
   function filter(name: string, value: string) {
     setParams((previous) => {
       const next = new URLSearchParams(previous)
-      if (value) next.set(name, value)
+      if (value || name === 'month') next.set(name, value)
       else next.delete(name)
       if (name !== 'page') next.delete('page')
       return next

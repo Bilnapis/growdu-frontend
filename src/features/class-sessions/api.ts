@@ -61,6 +61,8 @@ export type SessionOverride = {
   roomId?: string
   status?: 'cancelled'
 }
+export type SessionNotes = Omit<SessionRecord, 'attendance'>
+export type SessionAttendance = Pick<SessionRecord, 'version' | 'attendance'>
 export type SessionListItem = Omit<
   ClassSession,
   'students' | 'tutorPhoneNumber' | 'roomCapacity'
@@ -140,6 +142,38 @@ export function useSaveSession(id: string) {
         client.invalidateQueries({ queryKey: ['payroll'] }),
         client.invalidateQueries({ queryKey: ['study-groups', 'summary'] }),
       ]),
+  })
+}
+export function useSaveSessionAttendance(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (input: SessionAttendance) =>
+      apiRequest<ClassSession>(
+        '/class-sessions/' + encodeURIComponent(id) + '/attendance',
+        { method: 'PATCH', body: input },
+      ),
+    onSuccess: (session) => {
+      client.setQueryData([...sessionKeys, 'detail', id], session)
+      return Promise.all([
+        client.invalidateQueries({ queryKey: sessionKeys }),
+        client.invalidateQueries({ queryKey: ['payroll'] }),
+        client.invalidateQueries({ queryKey: ['study-groups', 'summary'] }),
+      ])
+    },
+  })
+}
+export function useSaveSessionNotes(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (input: SessionNotes) =>
+      apiRequest<ClassSession>(
+        '/class-sessions/' + encodeURIComponent(id) + '/notes',
+        { method: 'PATCH', body: input },
+      ),
+    onSuccess: (session) => {
+      client.setQueryData([...sessionKeys, 'detail', id], session)
+      return client.invalidateQueries({ queryKey: sessionKeys })
+    },
   })
 }
 export function useOverrideSession(id: string) {

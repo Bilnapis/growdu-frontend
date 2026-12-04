@@ -7,11 +7,10 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import {
   Ban,
   CalendarClock,
-  CheckCheck,
   Edit3,
   MessageCircle,
   Repeat2,
@@ -20,8 +19,9 @@ import {
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { TableRowActions } from '@/components/ui/table-row-actions'
 import { Input } from '@/components/ui/input'
+import { SessionNotesSection } from './SessionNotesSection'
+import { SessionAttendanceDialog } from './SessionAttendanceDialog'
 import { useSchedulingOptions } from './use-scheduling-options'
 import { ApiError } from '@/services/api-client'
 import {
@@ -85,17 +85,14 @@ export function SessionDetailPage() {
     )
   }
 
-  return (
-    <SessionDetail
-      key={`${query.data.id}:${query.data.version}`}
-      session={query.data}
-    />
-  )
+  return <SessionDetail key={query.data.id} session={query.data} />
 }
 
 function SessionDetail({ session }: { session: ClassSession }) {
   const [search, setSearch] = useState('')
   const [dialog, setDialog] = useState<'cancel' | 'reschedule' | null>(null)
+  const [editingAttendance, setEditingAttendance] = useState(false)
+  const [attendanceSaved, setAttendanceSaved] = useState(false)
   const normalizedSearch = search.trim().toLocaleLowerCase('id-ID')
   const students = normalizedSearch
     ? session.students.filter((student) =>
@@ -106,7 +103,12 @@ function SessionDetail({ session }: { session: ClassSession }) {
     : session.students
   const counts = countAttendance(session)
   const canChange = session.status === 'scheduled' && !session.lockedAt
-  const recordPath = `/schedule/${session.id}/record?step=attendance`
+  const canEditAttendance = !session.lockedAt && session.status !== 'cancelled'
+
+  function openAttendanceDialog() {
+    setAttendanceSaved(false)
+    setEditingAttendance(true)
+  }
 
   return (
     <div className="mx-auto w-full min-w-0">
@@ -167,25 +169,7 @@ function SessionDetail({ session }: { session: ClassSession }) {
             </dl>
           </section>
 
-          <section className="rounded-lg border bg-card p-[18px]">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-bold">
-                Materi &amp; Catatan Sesi Pertemuan
-              </h2>
-              <Button asChild size="sm" variant="ghost" className="h-8 px-2">
-                <Link to={`/schedule/${session.id}/record?step=notes`}>
-                  <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Ubah
-                </Link>
-              </Button>
-            </div>
-            <ReadonlyField label="Topik" value={session.topic} />
-            <ReadonlyField
-              label="Catatan Tentor"
-              value={session.tutorNote}
-              multiline
-            />
-          </section>
+          <SessionNotesSection session={session} />
 
           <section className="overflow-hidden rounded-lg border bg-card">
             <div className="flex flex-col gap-3 border-b px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -195,12 +179,17 @@ function SessionDetail({ session }: { session: ClassSession }) {
                   {session.students.length} Siswa
                 </span>
               </div>
-              {!session.lockedAt && session.status !== 'cancelled' ? (
-                <Button asChild size="sm" className="h-8 text-xs">
-                  <Link to={`${recordPath}&markAll=1`}>
-                    <CheckCheck className="h-4 w-4" aria-hidden="true" />
-                    Tandai Semua Hadir
-                  </Link>
+              {canEditAttendance ? (
+                <Button
+                  id="session-attendance-edit"
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 px-2"
+                  onClick={openAttendanceDialog}
+                >
+                  <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Ubah
                 </Button>
               ) : null}
             </div>
@@ -225,7 +214,15 @@ function SessionDetail({ session }: { session: ClassSession }) {
               </div>
             </div>
 
-            <AttendanceTable students={students} recordPath={recordPath} />
+            {attendanceSaved ? (
+              <p
+                role="status"
+                className="px-5 py-3 text-xs text-[var(--color-success)]"
+              >
+                Presensi siswa berhasil disimpan.
+              </p>
+            ) : null}
+            <AttendanceTable students={students} />
           </section>
         </div>
 
@@ -268,8 +265,19 @@ function SessionDetail({ session }: { session: ClassSession }) {
         </aside>
       </div>
 
+      {editingAttendance ? (
+        <SessionAttendanceDialog
+          session={session}
+          onClose={() => setEditingAttendance(false)}
+          onSaved={() => {
+            setEditingAttendance(false)
+            setAttendanceSaved(true)
+          }}
+        />
+      ) : null}
       {dialog ? (
         <SessionOverrideDialog
+          key={`${session.id}:${session.version}`}
           mode={dialog}
           session={session}
           onClose={() => setDialog(null)}
@@ -302,34 +310,7 @@ function DetailItem({
   )
 }
 
-function ReadonlyField({
-  label,
-  value,
-  multiline = false,
-}: {
-  label: string
-  value: string | null
-  multiline?: boolean
-}) {
-  return (
-    <div className="mt-2">
-      <p className="text-xs font-bold">{label}</p>
-      <p
-        className={`mt-1.5 whitespace-pre-wrap rounded-md border px-3 py-2.5 text-xs leading-5 ${multiline ? 'min-h-[62px]' : ''} ${value ? '' : 'text-muted-foreground'}`}
-      >
-        {value || 'Belum diisi'}
-      </p>
-    </div>
-  )
-}
-
-function AttendanceTable({
-  students,
-  recordPath,
-}: {
-  students: ClassSession['students']
-  recordPath: string
-}) {
+function AttendanceTable({ students }: { students: ClassSession['students'] }) {
   if (!students.length) {
     return (
       <p
@@ -355,7 +336,6 @@ function AttendanceTable({
               <TableHeading className="w-[20%]">Sekolah</TableHeading>
               <TableHeading>Keterangan</TableHeading>
               <TableHeading className="w-24">Presensi</TableHeading>
-              <TableHeading className="w-20">Aksi</TableHeading>
             </tr>
           </thead>
           <tbody>
@@ -379,14 +359,6 @@ function AttendanceTable({
                 <td className="px-4 py-2.5">
                   <AttendanceBadge status={student.status} />
                 </td>
-                <td className="px-4 py-2.5">
-                  <TableRowActions
-                    label={`presensi ${student.name}`}
-                    actions={[
-                      { label: 'Ubah presensi', icon: Edit3, to: recordPath },
-                    ]}
-                  />
-                </td>
               </tr>
             ))}
           </tbody>
@@ -408,12 +380,6 @@ function AttendanceTable({
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
               {student.note || 'Tidak ada keterangan.'}
             </p>
-            <Button asChild size="sm" variant="outline" className="mt-2 h-8">
-              <Link to={recordPath}>
-                <Edit3 className="h-3.5 w-3.5" aria-hidden="true" /> Ubah
-                presensi
-              </Link>
-            </Button>
           </article>
         ))}
       </div>
