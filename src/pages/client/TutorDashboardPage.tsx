@@ -80,7 +80,7 @@ export function TutorDashboardPage() {
           <h2 id="quick-actions-title" className="text-[15px] font-bold">
             Menu
           </h2>
-          <div className="mt-3 grid grid-cols-3 gap-2.5">
+          <div className="mt-3 grid grid-cols-2 gap-2.5">
             {quickActions.map(({ label, icon: Icon, to }) => (
               <Link
                 key={label}
