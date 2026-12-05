@@ -263,7 +263,8 @@ function redirectToLogin(loginPath: string) {
   }
 
   pendingSessionRedirectPath = loginPath
-  window.location.replace(loginPath)
+  const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`
+  window.location.replace(`${loginPath}?returnTo=${encodeURIComponent(returnTo)}`)
 }
 
 function getSelectedTenantId(authScope: AuthScope) {

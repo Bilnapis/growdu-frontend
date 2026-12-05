@@ -1,3 +1,4 @@
+import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { Navigate, createBrowserRouter } from 'react-router-dom'
 import {
   adminReportRoutes,
@@ -115,6 +116,10 @@ export const router = createBrowserRouter([
                   {
                     path: 'tutor/profile/password',
                     element: <TutorPasswordEditPage />,
+                  },
+                  {
+                    path: 'tutor/notifications',
+                    element: <NotificationsPage />,
                   },
                   { path: 'tutor/sessions', element: <TutorSchedulePage /> },
                   { path: 'tutor/payroll', element: <TutorPayrollPage /> },

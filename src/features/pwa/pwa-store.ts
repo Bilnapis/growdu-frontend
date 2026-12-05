@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { Workbox } from 'workbox-window'
+import { activatePwaUpdate, updatePwaOnStartup } from './pwa-startup'
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>
@@ -38,6 +39,15 @@ let deferredPrompt: InstallPromptEvent | null = null
 let worker: Workbox | null = null
 let initialized = false
 let reloadRequested = false
+let startupOpen = false
+let reloadStarted = false
+let activatedUpdateNeedsReload = false
+
+function reloadCurrentPage() {
+  if (reloadStarted) return
+  reloadStarted = true
+  window.location.reload()
+}
 
 function publish(patch: Partial<PwaState>) {
   state = { ...state, ...patch }
@@ -51,8 +61,8 @@ export function usePwa() {
   return useSyncExternalStore(subscribe, () => state)
 }
 
-export function initializePwa() {
-  if (initialized) return
+export async function initializePwa(): Promise<boolean> {
+  if (initialized) return !reloadStarted
   initialized = true
   window.addEventListener('beforeinstallprompt', (event) => {
     if (
@@ -81,21 +91,40 @@ export function initializePwa() {
   window.addEventListener('online', () => publish({ online: true }))
   window.addEventListener('offline', () => publish({ online: false }))
 
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
-  worker = new Workbox('/sw.js')
-  worker.addEventListener('waiting', () => publish({ updateReady: true }))
-  worker.addEventListener('controlling', () => {
-    // Other tabs keep their current page; only the consenting tab reloads.
-    if (reloadRequested) window.location.reload()
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return true
+  const initialController = navigator.serviceWorker.controller
+  startupOpen = navigator.onLine
+  worker = new Workbox('/sw.js', { updateViaCache: 'none' })
+  worker.addEventListener('waiting', (event) => {
+    if (event.sw?.state === 'installed') publish({ updateReady: true })
   })
-  void worker
-    .register()
-    .then((registration) => {
+  worker.addEventListener('controlling', () => {
+    if (
+      !initialController ||
+      navigator.serviceWorker.controller === initialController
+    )
+      return
+    activatedUpdateNeedsReload = true
+    publish({ updateReady: true })
+    // An update in another tab must not reload a page with unsaved work.
+    if (startupOpen || reloadRequested) reloadCurrentPage()
+  })
+  const startup = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const registrationTask = worker
+    .register({ immediate: true })
+    .then(async (registration) => {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && navigator.onLine) {
           void registration?.update().catch(() => undefined)
         }
       })
+      if (!registration || !startupOpen || startup.signal.aborted) return
+      // A fresh installation already loaded the current page from the network.
+      if (!initialController && !registration.waiting) return
+      if (await updatePwaOnStartup(registration, startup.signal)) {
+        if (startupOpen && !startup.signal.aborted) reloadCurrentPage()
+      }
     })
     .catch(() => {
       publish({
@@ -103,6 +132,23 @@ export function initializePwa() {
           'Persiapan aplikasi belum berhasil. Muat ulang halaman saat koneksi tersedia.',
       })
     })
+  if (!navigator.onLine) {
+    startup.abort()
+    return true
+  }
+  try {
+    await Promise.race([
+      registrationTask,
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, 5000)
+      }),
+    ])
+  } finally {
+    startupOpen = false
+    startup.abort()
+    if (timer) clearTimeout(timer)
+  }
+  return !reloadStarted
 }
 
 export async function requestInstall() {
@@ -134,9 +180,19 @@ export async function applyPwaUpdate() {
     return
   publish({ updating: true, message: '' })
   try {
-    if (!(await worker.getSW())) throw new Error('Worker unavailable')
+    if (activatedUpdateNeedsReload) {
+      reloadCurrentPage()
+      return
+    }
+    const registration = await navigator.serviceWorker.getRegistration('/')
+    if (!registration?.waiting) throw new Error('Update unavailable')
     reloadRequested = true
-    worker.messageSkipWaiting()
+    const activated = await activatePwaUpdate(
+      registration.waiting,
+      AbortSignal.timeout(10_000),
+    )
+    if (!activated) throw new Error('Activation timed out')
+    reloadCurrentPage()
   } catch {
     reloadRequested = false
     publish({

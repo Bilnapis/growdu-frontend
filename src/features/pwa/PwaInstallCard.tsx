@@ -58,8 +58,8 @@ export function PwaInstallCard() {
       {pwa.updateReady ? (
         <div className="mt-3 border-t pt-3">
           <p className="text-xs text-muted-foreground">
-            Pembaruan tersedia. Pilih waktu yang sesuai untuk memuat ulang
-            aplikasi.
+            Pembaruan tersedia. Refresh aplikasi untuk menerapkannya, atau pilih
+            Perbarui aplikasi setelah pekerjaan tersimpan.
           </p>
           <Button
             variant="outline"

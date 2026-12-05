@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
+import { PushNotificationCard } from '@/features/notifications/PushNotificationCard'
 import { PwaInstallCard } from '@/features/pwa/PwaInstallCard'
 
 import { TutorPageHeader } from '@/components/TutorPageHeader'
@@ -138,13 +139,25 @@ export function TutorAccount({
           </div>
         </section>
 
+        <section className="mt-5" aria-labelledby="system-settings-title">
+          <h2
+            id="system-settings-title"
+            className="text-[11px] font-bold tracking-[0.6px] text-muted-foreground"
+          >
+            PENGATURAN SISTEM
+          </h2>
+          <div className="mt-2 overflow-hidden rounded-[10px] border bg-card">
+            <PushNotificationCard />
+          </div>
+        </section>
+
         <PwaInstallCard />
 
         <button
           type="button"
           onClick={onLogout}
           disabled={isLoggingOut}
-          className="mt-5 flex h-12 w-full items-center justify-center gap-2.5 rounded-lg border border-danger bg-card text-sm font-semibold text-danger transition-colors hover:bg-danger-bg focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
+          className="mt-5 flex h-12 w-full items-center justify-center gap-2.5 rounded-lg border border-[var(--color-danger)] bg-[var(--color-danger)] text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--color-danger)] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
         >
           <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
           {isLoggingOut ? 'Keluar...' : 'Keluar'}

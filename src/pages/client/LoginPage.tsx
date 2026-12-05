@@ -137,7 +137,10 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
       void navigate(
         getRedirectPath(
           location.state,
-          adminOnly ? '/admin' : getDefaultAuthenticatedPath(response.user),
+          getReturnPath(
+            location.search,
+            adminOnly ? '/admin' : getDefaultAuthenticatedPath(response.user),
+          ),
           adminOnly ? '/admin/login' : '/login',
         ),
         { replace: true },
@@ -365,6 +368,19 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
       </aside>
     </main>
   )
+}
+
+function getReturnPath(search: string, fallback: string) {
+  const value = new URLSearchParams(search).get('returnTo')
+  if (!value?.startsWith('/') || value.startsWith('//') || value.includes('\\'))
+    return fallback
+  const url = new URL(value, window.location.origin)
+  if (
+    url.origin !== window.location.origin ||
+    ['/login', '/admin/login', '/'].includes(url.pathname)
+  )
+    return fallback
+  return url.pathname + url.search + url.hash
 }
 
 function getRedirectPath(

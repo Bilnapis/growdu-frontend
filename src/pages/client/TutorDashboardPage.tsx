@@ -1,5 +1,4 @@
 import {
-  Bell,
   CalendarDays,
   FileText,
   UserRound,
@@ -7,6 +6,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 
 import { TutorScheduleCard } from '@/features/tutor-dashboard/components/TutorScheduleCard'
 import { useSessions, todayInJakarta } from '@/features/class-sessions/api'
@@ -58,13 +58,7 @@ export function TutorDashboardPage() {
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              className="grid h-9 w-9 place-items-center rounded-full bg-card text-muted-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              aria-label="Notifikasi"
-            >
-              <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
-            </button>
+            <NotificationBell />
             <Link
               to="/tutor/profile"
               className="grid h-9 w-9 place-items-center rounded-full bg-primary text-white transition-colors hover:bg-[var(--color-brand-600)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"

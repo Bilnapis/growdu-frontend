@@ -1,3 +1,4 @@
+import { NotificationSync } from '@/features/notifications/NotificationSync'
 import { type ReactNode } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
@@ -122,7 +123,12 @@ export function TutorRoute({ children }: GuardProps) {
     return <Navigate to={getDefaultAuthenticatedPath(user)} replace />
   }
 
-  return children ?? <Outlet />
+  return (
+    <>
+      <NotificationSync />
+      {children ?? <Outlet />}
+    </>
+  )
 }
 
 export function AdminLoginRoute({ children }: GuardProps) {

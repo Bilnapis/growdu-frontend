@@ -241,7 +241,22 @@ export function TutorSchedule() {
           ) : null}
 
           {query.data?.data.map((session) => (
-            <TutorScheduleCard key={session.id} session={session} />
+            <div
+              key={session.id}
+              tabIndex={params.get('sessionId') === session.id ? -1 : undefined}
+              className={
+                params.get('sessionId') === session.id
+                  ? 'rounded-xl ring-2 ring-primary ring-offset-2 ring-offset-background'
+                  : undefined
+              }
+              aria-label={
+                params.get('sessionId') === session.id
+                  ? 'Sesi dari notifikasi'
+                  : undefined
+              }
+            >
+              <TutorScheduleCard session={session} />
+            </div>
           ))}
         </section>
       </div>

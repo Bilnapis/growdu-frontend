@@ -74,6 +74,7 @@ export function storeAuthSession(session: AuthSession) {
 }
 
 export function clearAuthSession() {
+  window.dispatchEvent(new Event('growdu:session-ended'))
   window.localStorage.removeItem(authTokenStorageKey)
   window.localStorage.removeItem(authUserStorageKey)
 }

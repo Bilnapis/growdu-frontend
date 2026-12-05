@@ -97,8 +97,9 @@ Uji pada Android Chrome, iPhone Safari, serta desktop Chrome/Edge:
 - Coba kirim laporan saat offline: operasi gagal tanpa antrean pengiriman otomatis.
   Logout dan pergantian akun harus tetap membersihkan cache Query akun sebelumnya.
 - Deploy build berikutnya saat halaman laporan terbuka. Halaman tidak reload
-  otomatis. Buka Profil dan pilih **Perbarui aplikasi → Perbarui** setelah pekerjaan
-  tersimpan; tombol pembaruan dinonaktifkan saat mutation berlangsung atau offline.
+  otomatis. Setelah pekerjaan tersimpan, refresh atau buka kembali aplikasi untuk
+  memakai versi baru. **Profil → Perbarui aplikasi → Perbarui** tetap tersedia;
+  tombol ini dinonaktifkan saat mutation berlangsung atau offline.
 - Periksa Cache Storage: hanya aset aplikasi, tanpa respons API, unggahan,
   rekening, penggajian, atau data siswa. Jalur administrasi tidak memakai fallback.
 
@@ -109,10 +110,19 @@ Data TanStack Query yang sudah ada di memori bisa tetap terlihat saat koneksi
 terputus; banner offline menandakan data tersebut belum diperbarui. Tidak ada
 persistensi data operasional atau sinkronisasi laporan offline.
 
-Pembaruan diperiksa saat halaman kembali aktif. Versi yang menunggu aktivasi
-muncul pada kartu Profil; hanya tab yang menyetujui pembaruan yang dimuat ulang.
+Saat refresh atau membuka kembali aplikasi, GrowDu memeriksa pembaruan sebelum
+halaman interaktif ditampilkan. Versi yang sudah menunggu atau selesai diunduh
+saat pemeriksaan akan diaktifkan, kemudian tab tersebut memuat ulang sekali.
+Pemeriksaan dibatasi lima detik; ketika offline, lambat, atau gagal, aplikasi tetap
+dibuka menggunakan versi yang tersedia. Pembaruan yang datang setelah halaman
+terbuka menunggu refresh berikutnya atau tombol Profil, agar formulir tidak
+terganggu. Tab lain yang sedang digunakan tidak dipaksa memuat ulang.
+
 Cache versi lama dibersihkan oleh lifecycle service worker. Untuk rollback,
-deploy ulang build sebelumnya lalu lakukan pembaruan melalui Profil.
+deploy ulang build sebelumnya, lalu refresh aplikasi. Pengguna yang masih memakai
+mekanisme pembaruan lama mungkin perlu memakai tombol Profil sekali untuk menerima
+mekanisme baru. Uji juga pembaruan yang lambat, offline, dua tab, dan beberapa refresh
+berturut-turut agar tidak terjadi loop reload.
 
 Jika instalasi/cache bermasalah, tutup aplikasi, buka situs di browser, lalu muat
 ulang saat online. Untuk diagnosis desktop, gunakan DevTools → Application →
@@ -124,3 +134,26 @@ Tooling PWA dipin pada versi yang kompatibel dengan Vite 7. Override `glob` hany
 berlaku di bawah `workbox-build`, memakai versi yang telah memperbaiki advisory
 pemilihan file; perubahan ini diverifikasi dengan build dan daftar precache.
 Periksa kembali override tersebut saat memperbarui Workbox.
+
+## Notifikasi tentor
+
+Ikon lonceng pada beranda membuka `/tutor/notifications`, dengan badge belum
+dibaca, filter, pagination, dan penandaan dibaca per akun. Riwayat tersedia tanpa
+izin push. Klik item membuka tanggal jadwal terbaru dan menyorot sesi terkait;
+sesi yang tidak lagi ditugaskan ke akun menampilkan pesan tidak tersedia.
+
+Aktifkan push melalui **Profil → Pengingat Jadwal**, lalu gunakan **Kirim
+Notifikasi Percobaan**. Android/desktop memerlukan browser yang mendukung Push
+API. iPhone/iPad memerlukan iOS/iPadOS 16.4+ dan GrowDu dibuka dari Home Screen.
+Jika aplikasi versi lama terpasang, gunakan **Perbarui aplikasi** terlebih dahulu.
+Service worker hanya berjalan pada production build dan origin HTTPS/localhost.
+
+Push bergantung pada aktivasi server dan sesi login perangkat yang masih valid.
+Logout atau nonaktifkan perangkat menghentikan pengiriman baru; membaca riwayat
+tidak mengubah preferensi perangkat. TanStack Query menyegarkan daftar/badge saat
+kembali aktif, setiap menit saat terlihat, dan ketika worker menerima push.
+Tidak ada cache persisten untuk riwayat maupun respons API.
+
+Uji juga filter Semua/Belum dibaca, baca semua, badge lintas halaman, login ulang
+dari klik push, izin ditolak, offline/gagal request, pergantian akun, dan update
+worker dari versi sebelumnya. Detail server: [notifikasi backend](../growdu-backend/docs/notifications.md).
