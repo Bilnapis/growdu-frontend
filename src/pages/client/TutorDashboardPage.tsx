@@ -48,7 +48,7 @@ export function TutorDashboardPage() {
   return (
     <main className="min-h-dvh bg-background pb-6 text-foreground">
       <div className="mx-auto w-full max-w-[390px]">
-        <header className="flex items-center justify-between px-4 py-[18px]">
+        <header className="sticky top-0 z-30 flex items-center justify-between bg-background px-4 py-[18px]">
           <div>
             <h1 className="text-lg font-bold leading-tight">
               Selamat pagi, {greetingName}!

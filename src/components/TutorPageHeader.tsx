@@ -19,7 +19,7 @@ export function TutorPageHeader({
   onBack,
 }: TutorPageHeaderProps) {
   return (
-    <header className="grid h-[52px] grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-2.5 border-b bg-card px-4">
+    <header className="sticky top-0 z-30 grid h-[52px] grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-2.5 border-b bg-card px-4">
       {onBack ? (
         <button
           type="button"

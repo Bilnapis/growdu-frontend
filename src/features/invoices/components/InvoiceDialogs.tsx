@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import { FormSection } from '@/components/ui/form-section'
 import { DebouncedSearchInput } from '@/components/ui/debounced-search-input'
 import { TablePagination } from '@/components/ui/table-pagination'
@@ -203,7 +204,7 @@ export function InvoiceSettingsDialog({
                       }}
                     />
                     {settings.bankAccount && hasBankDetails ? (
-                      <div className="invoice-actions justify-end md:col-span-3">
+                      <div className="flex flex-wrap items-center justify-end gap-2 md:col-span-3">
                         <Button
                           type="button"
                           variant="outline"
@@ -224,7 +225,7 @@ export function InvoiceSettingsDialog({
                 ) : (
                   <div className="space-y-3">
                     {settings.bankAccount ? (
-                      <div className="invoice-bank">
+                      <div className="rounded-[var(--radius-sm)] bg-[var(--color-neutral-50)] p-3 [overflow-wrap:anywhere] [&_p]:mb-1 [&_p]:text-xs [&_strong]:mb-1 [&_strong]:block [&_strong]:text-base">
                         <p>
                           {settings.bankAccount.bankName}
                           {settings.bankAccount.branch
@@ -245,7 +246,10 @@ export function InvoiceSettingsDialog({
                   </div>
                 )}
                 {validationError ? (
-                  <p role="alert" className="invoice-error-text">
+                  <p
+                    role="alert"
+                    className="mt-2 text-xs text-[var(--color-danger)]"
+                  >
                     {validationError}
                   </p>
                 ) : null}
@@ -345,7 +349,7 @@ export function GenerateInvoicesDialog({
             >
               <div className="space-y-3.5">
                 {student ? (
-                  <div className="invoice-brief">
+                  <div className="min-w-0 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
                     <p className="text-xs text-muted-foreground">
                       Invoice hanya untuk siswa
                     </p>
@@ -392,7 +396,7 @@ export function GenerateInvoicesDialog({
               description="Tentukan batas pembayaran untuk invoice baru."
             >
               <div className="space-y-3.5">
-                <div className="invoice-field">
+                <div className="grid gap-2 text-sm [&_label]:font-semibold">
                   <label htmlFor="generation-due">
                     Jatuh tempo invoice baru
                   </label>
@@ -472,10 +476,9 @@ function InvoiceStudentSelector({
           <label className="sr-only" htmlFor="generation-student">
             Siswa yang ditagih
           </label>
-          <select
+          <Select
             id="generation-student"
             name="studentId"
-            className="invoice-select w-full"
             required
             value={selected?.id ?? ''}
             onChange={(event) =>
@@ -500,7 +503,7 @@ function InvoiceStudentSelector({
                   : rupiah(candidate.monthlyFee)}
               </option>
             ))}
-          </select>
+          </Select>
           {query.data.meta.total > 0 ? (
             <TablePagination
               meta={query.data.meta}
@@ -570,6 +573,19 @@ export function EditInvoiceDialog({
     event.preventDefault()
     if (!tuition || mutation.isPending) return
     setValidationError('')
+    if (
+      adjustments.some((item) => {
+        const amount = Number(item.amount)
+        return (
+          !Number.isSafeInteger(amount) || amount < 1 || amount > 1_000_000_000
+        )
+      })
+    ) {
+      setValidationError(
+        'Nominal harus berupa rupiah bulat antara Rp1 dan Rp1.000.000.000.',
+      )
+      return
+    }
     if (!Number.isSafeInteger(total) || total <= 0) {
       setValidationError('Total pembayaran harus lebih besar dari nol.')
       return
@@ -599,13 +615,13 @@ export function EditInvoiceDialog({
       description="Perbarui potongan dan biaya tambahan sebelum invoice dilunasi."
       onDismiss={onClose}
       isPending={mutation.isPending}
-      size="medium"
+      size="default"
     >
       <DialogForm onSubmit={(event) => void submit(event)}>
         <DialogBody>
           <InvoiceBrief invoice={invoice} showTotal={false} />
-          <fieldset disabled={mutation.isPending} className="invoice-fields">
-            <div className="invoice-actions justify-between">
+          <fieldset disabled={mutation.isPending} className="mt-5 grid gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="font-semibold text-sm">Item Tambahan</h3>
                 <p className="text-xs text-muted-foreground">
@@ -634,12 +650,14 @@ export function EditInvoiceDialog({
               </Button>
             </div>
             {adjustments.map((item) => (
-              <div key={item.key} className="invoice-adjustment">
-                <div className="invoice-field">
+              <div
+                key={item.key}
+                className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 rounded-[var(--radius-sm)] bg-[var(--color-neutral-50)] p-3 min-[641px]:grid-cols-[160px_minmax(100px,1fr)_140px_auto] [&>div]:col-span-full min-[641px]:[&>div]:col-auto [&>button]:justify-self-end"
+              >
+                <div className="grid gap-2 text-sm [&_label]:font-semibold">
                   <label htmlFor={`kind-${item.key}`}>Jenis</label>
-                  <select
+                  <Select
                     id={`kind-${item.key}`}
-                    className="invoice-select"
                     value={item.kind}
                     onChange={(event) =>
                       update(item.key, {
@@ -652,28 +670,32 @@ export function EditInvoiceDialog({
                   >
                     <option value="charge">Tambahan</option>
                     <option value="discount">Potongan</option>
-                  </select>
+                  </Select>
                 </div>
-                <div className="invoice-field">
+                <div className="grid gap-2 text-sm [&_label]:font-semibold">
                   <label htmlFor={`description-${item.key}`}>Keterangan</label>
                   <Input
                     id={`description-${item.key}`}
                     required
                     maxLength={200}
+                    placeholder={
+                      item.kind === 'discount'
+                        ? 'Contoh: Potongan saudara kandung'
+                        : 'Contoh: Biaya modul belajar'
+                    }
                     value={item.description}
                     onChange={(event) =>
                       update(item.key, { description: event.target.value })
                     }
                   />
                 </div>
-                <div className="invoice-field">
-                  <label htmlFor={`amount-${item.key}`}>Nominal (Rp)</label>
+                <div className="grid gap-2 text-sm [&_label]:font-semibold">
+                  <label htmlFor={`amount-${item.key}`}>Nominal</label>
                   <Input
                     id={`amount-${item.key}`}
-                    type="number"
-                    min={1}
-                    max={1_000_000_000}
-                    step={1}
+                    isCurrency
+                    leadingText="Rp"
+                    placeholder="100.000"
                     required
                     value={item.amount}
                     onChange={(event) =>
@@ -697,12 +719,12 @@ export function EditInvoiceDialog({
               </div>
             ))}
           </fieldset>
-          <div className="invoice-total">
+          <div className="ml-auto mt-4 flex w-fit max-w-full items-center justify-between gap-4 rounded-[var(--radius-sm)] bg-[var(--color-primary-soft)] px-3.5 py-2.5 text-[13px] font-semibold [&_strong]:text-base [&_strong]:text-[var(--color-primary)]">
             <span>Total Pembayaran:</span>
             <strong>{rupiah(Number.isFinite(total) ? total : 0)}</strong>
           </div>
           {validationError ? (
-            <p role="alert" className="invoice-error-text">
+            <p role="alert" className="mt-2 text-xs text-[var(--color-danger)]">
               {validationError}
             </p>
           ) : null}
@@ -762,12 +784,12 @@ export function ReverseInvoiceDialog({
             {invoice.number} · {rupiah(invoice.total)} ·{' '}
             {payment ? dateLabel(payment.paidAt) : ''}
           </p>
-          <div className="invoice-field">
+          <div className="grid gap-2 text-sm [&_label]:font-semibold">
             <label htmlFor="reversal-reason">Alasan pembatalan</label>
             <textarea
               id="reversal-reason"
               name="reason"
-              className="invoice-textarea"
+              className="min-h-20 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-[13px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
               required
               minLength={3}
               maxLength={1000}

@@ -9,7 +9,8 @@ export const queryClient = new QueryClient({
     },
     mutations: {
       retry: 0,
+      // Fail offline writes immediately rather than queuing a submission.
+      networkMode: 'always',
     },
   },
 })
-

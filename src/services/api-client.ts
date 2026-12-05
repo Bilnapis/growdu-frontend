@@ -64,6 +64,10 @@ export async function apiRequest<TResponse>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<TResponse> {
+  if (!navigator.onLine) {
+    throw new ApiError('Anda sedang offline. Hubungkan internet lalu coba lagi.', 0)
+  }
+
   const {
     authScope = 'user',
     unauthorizedHandling = 'automatic',

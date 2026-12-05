@@ -61,16 +61,6 @@
 .invoice-search {
   flex: 1 1 260px;
 }
-.invoice-select {
-  min-height: 38px;
-  max-width: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 8px 12px;
-  background: var(--color-surface);
-  font-size: 13px;
-}
-.invoice-select:focus-visible,
 .invoice-textarea:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
@@ -328,16 +318,6 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
-.invoice-adjustment {
-  display: grid;
-  grid-template-columns: 120px minmax(100px, 1fr) minmax(100px, 1fr) auto;
-  gap: var(--space-3);
-  align-items: end;
-  margin-top: var(--space-3);
-  padding: var(--space-3);
-  background: var(--color-neutral-50);
-  border-radius: var(--radius-sm);
-}
 .invoice-feedback {
   padding: var(--space-4);
   border: 1px solid var(--color-danger-border);
@@ -405,15 +385,6 @@
   .invoice-detail-grid > aside,
   .invoice-brief-fields {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .invoice-adjustment {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .invoice-adjustment > .invoice-field {
-    grid-column: 1 / -1;
-  }
-  .invoice-adjustment > button {
-    justify-self: end;
   }
   .invoice-toolbar > * {
     width: 100%;

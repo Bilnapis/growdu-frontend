@@ -62,8 +62,8 @@ export function ReportSettingsDialog({
                       Tanggal pembuatan setiap bulan
                     </label>
                     <p id="report-generation-day-help">
-                      Diproses mulai pukul 00.00 WIB. Jika tanggal tidak
-                      tersedia, gunakan hari terakhir bulan tersebut.
+                      Jika tanggal tidak tersedia, gunakan hari terakhir bulan
+                      tersebut.
                     </p>
                   </div>
                   <div className="flex min-w-0 flex-col items-end justify-end gap-1">
@@ -128,16 +128,10 @@ export function ReportSettingsDialog({
                   />
                   <h3 id="report-generation-info">Pembuatan draft laporan</h3>
                 </div>
-                <p>
-                  {validDay
-                    ? `Contoh: tanggal ${day} Oktober membuat draft laporan September. `
-                    : ''}
-                  Tentor melengkapi isi dan menerbitkan laporannya sendiri.
-                </p>
                 {settings.nextRunDate ? (
                   <dl className="grid gap-1 [&_dt]:text-xs [&_dt]:text-[var(--color-neutral-600)] [&_dd]:font-semibold [&_dd]:[overflow-wrap:anywhere]">
                     <dt>Jadwal berikutnya sesuai pengaturan tersimpan</dt>
-                    <dd>{dateLabel(settings.nextRunDate)} · 00.00 WIB</dd>
+                    <dd>{dateLabel(settings.nextRunDate)}</dd>
                   </dl>
                 ) : null}
               </section>

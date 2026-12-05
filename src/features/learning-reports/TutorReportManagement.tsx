@@ -44,8 +44,8 @@ export function TutorReportManagement() {
         <TutorPageHeader title="Laporan Kelompok" />
         <div className="space-y-[18px] px-4 pt-[18px]">
           <div className="grid gap-3 min-[360px]:grid-cols-2">
-            <div className="min-w-0 space-y-1.5">
-              <Label htmlFor="tutor-reports-period" className="text-xs">
+            <div className="min-w-0">
+              <Label htmlFor="tutor-reports-period" className="sr-only">
                 Periode
               </Label>
               <Input
@@ -60,8 +60,8 @@ export function TutorReportManagement() {
                 }}
               />
             </div>
-            <div className="min-w-0 space-y-1.5">
-              <Label htmlFor="tutor-reports-status" className="text-xs">
+            <div className="min-w-0">
+              <Label htmlFor="tutor-reports-status" className="sr-only">
                 Status laporan
               </Label>
               <Select

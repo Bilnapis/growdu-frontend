@@ -8,6 +8,8 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
+import { PwaInstallCard } from '@/features/pwa/PwaInstallCard'
+
 import { TutorPageHeader } from '@/components/TutorPageHeader'
 
 type AccountMenuItem = {
@@ -127,12 +129,16 @@ export function TutorAccount({
                     className="h-[18px] w-[18px] shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
-                  {!to ? <span className="sr-only">Segera tersedia</span> : null}
+                  {!to ? (
+                    <span className="sr-only">Segera tersedia</span>
+                  ) : null}
                 </button>
               ),
             )}
           </div>
         </section>
+
+        <PwaInstallCard />
 
         <button
           type="button"
@@ -145,7 +151,7 @@ export function TutorAccount({
         </button>
 
         <p className="mt-5 text-center text-[11px] text-muted-foreground">
-          BimbelKit v1.0.0
+          GrowDu
         </p>
       </div>
     </div>
