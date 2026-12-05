@@ -48,23 +48,23 @@ export function TutorDashboardPage() {
   return (
     <main className="min-h-dvh bg-background pb-6 text-foreground">
       <div className="mx-auto w-full max-w-[390px]">
-        <header className="sticky top-0 z-30 flex items-center justify-between bg-background px-4 py-[18px]">
-          <div>
-            <h1 className="text-lg font-bold leading-tight">
+        <header className="sticky top-0 z-30 flex min-h-[85px] items-center justify-between gap-2.5 border-b bg-card p-5">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-base font-bold leading-[1.2]">
               Selamat pagi, {greetingName}!
             </h1>
             <p className="mt-1 text-xs text-muted-foreground">
               {dateFormatter.format(today)}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <NotificationBell />
             <Link
               to="/tutor/profile"
-              className="grid h-9 w-9 place-items-center rounded-full bg-primary text-white transition-colors hover:bg-[var(--color-brand-600)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="grid h-11 w-11 place-items-center rounded-full bg-primary text-white transition-colors hover:bg-[var(--color-brand-600)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               aria-label="Profil tentor"
             >
-              <UserRound className="h-[18px] w-[18px]" aria-hidden="true" />
+              <UserRound className="h-5 w-5" aria-hidden="true" />
             </Link>
           </div>
         </header>

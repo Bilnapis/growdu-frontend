@@ -10,7 +10,7 @@ type TutorPageHeaderProps = {
 )
 
 const backButtonClassName =
-  'flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+  'flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
 
 export function TutorPageHeader({
   title,
@@ -19,7 +19,7 @@ export function TutorPageHeader({
   onBack,
 }: TutorPageHeaderProps) {
   return (
-    <header className="sticky top-0 z-30 grid h-[52px] grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-2.5 border-b bg-card px-4">
+    <header className="sticky top-0 z-30 grid min-h-[85px] grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2.5 border-b bg-card p-5">
       {onBack ? (
         <button
           type="button"
@@ -27,7 +27,7 @@ export function TutorPageHeader({
           className={backButtonClassName}
           onClick={onBack}
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </button>
       ) : (
         <Link
@@ -35,10 +35,10 @@ export function TutorPageHeader({
           aria-label={backLabel}
           className={backButtonClassName}
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </Link>
       )}
-      <h1 className="min-w-0 text-center text-base font-bold">
+      <h1 className="min-w-0 text-center text-base font-bold leading-[1.2]">
         {title}
       </h1>
     </header>

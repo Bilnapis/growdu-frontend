@@ -8,7 +8,7 @@ export function NotificationBell() {
   return (
     <Link
       to="/tutor/notifications"
-      className="relative grid h-10 w-10 place-items-center rounded-full bg-card text-muted-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="relative grid h-11 w-11 place-items-center rounded-full bg-card text-muted-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       aria-label={count ? `Notifikasi, ${count} belum dibaca` : 'Notifikasi'}
       title={
         query.isError
@@ -16,7 +16,7 @@ export function NotificationBell() {
           : 'Notifikasi'
       }
     >
-      <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
+      <Bell className="h-5 w-5" aria-hidden="true" />
       {count !== undefined && count > 0 ? (
         <span
           aria-hidden="true"
