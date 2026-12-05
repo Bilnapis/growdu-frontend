@@ -1,5 +1,11 @@
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown, LogOut, UserRound, UserRoundPen } from 'lucide-react'
+import {
+  ChevronDown,
+  KeyRound,
+  LogOut,
+  UserRound,
+  UserRoundPen,
+} from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -8,6 +14,8 @@ type DashboardAccountMenuProps = {
   accountName: string
   isLoggingOut: boolean
   onLogout: () => void
+  onEditProfile: (returnFocusSelector: string) => void
+  onChangePassword: (returnFocusSelector: string) => void
   compact?: boolean
 }
 
@@ -15,6 +23,8 @@ export function DashboardAccountMenu({
   accountName,
   isLoggingOut,
   onLogout,
+  onEditProfile,
+  onChangePassword,
   compact = false,
 }: DashboardAccountMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
@@ -144,11 +154,31 @@ export function DashboardAccountMenu({
             variant="ghost"
             tabIndex={-1}
             className="w-full justify-start gap-2.5 px-2.5"
-            disabled
-            aria-label="Ubah data profil akun (belum tersedia)"
+            disabled={isLoggingOut}
+            onClick={() => {
+              setIsOpen(false)
+              triggerRef.current?.focus()
+              onEditProfile(`[id="${triggerId}"]`)
+            }}
           >
             <UserRoundPen className="h-4 w-4" aria-hidden="true" />
-            Ubah data
+            Ubah data diri
+          </Button>
+          <Button
+            type="button"
+            role="menuitem"
+            variant="ghost"
+            tabIndex={-1}
+            className="w-full justify-start gap-2.5 px-2.5"
+            disabled={isLoggingOut}
+            onClick={() => {
+              setIsOpen(false)
+              triggerRef.current?.focus()
+              onChangePassword(`[id="${triggerId}"]`)
+            }}
+          >
+            <KeyRound className="h-4 w-4" aria-hidden="true" />
+            Ubah kata sandi
           </Button>
           <div role="separator" className="h-px bg-border" />
           <Button

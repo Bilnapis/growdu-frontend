@@ -9,7 +9,7 @@ export function useCurrentUser() {
   return useQuery({
     queryKey: [...currentUserQueryKey, user?.id],
     queryFn: ({ signal }) => apiRequest<AuthUser>('/auth/me', { signal }),
-    enabled: user?.role === 'operator',
+    enabled: user?.role === 'operator' || user?.role === 'owner',
     staleTime: 0,
     refetchOnMount: 'always',
     refetchInterval: 30_000,

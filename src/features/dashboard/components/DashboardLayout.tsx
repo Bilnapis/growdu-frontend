@@ -14,6 +14,8 @@ import {
   type SidebarClientItemId,
 } from '@/components/SidebarClient'
 import { Button } from '@/components/ui/button'
+import { AccountProfileDialog } from '@/features/account/components/AccountProfileDialog'
+import { PasswordChangeDialog } from '@/features/account/components/PasswordChangeDialog'
 import {
   useCurrentTenant,
   useOwnedTenants,
@@ -51,6 +53,10 @@ function getActiveItem(pathname: string): SidebarClientItemId {
 
 export function DashboardLayout() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+  const [accountDialog, setAccountDialog] = useState<{
+    kind: 'profile' | 'password'
+    returnFocusSelector: string
+  } | null>(null)
   const sidebarId = useId()
   const navigate = useNavigate()
   const location = useLocation()
@@ -58,7 +64,9 @@ export function DashboardLayout() {
   const user = getStoredAuthUser()
   const currentUserQuery = useCurrentUser()
   const currentUser =
-    user?.role === 'operator' ? (currentUserQuery.data ?? null) : user
+    user?.role === 'operator'
+      ? (currentUserQuery.data ?? null)
+      : (currentUserQuery.data ?? user)
   const visibleItems = sidebarItemIds.filter((item) =>
     hasMenuAccess(currentUser, item),
   )
@@ -117,6 +125,12 @@ export function DashboardLayout() {
             accountName={accountName}
             isLoggingOut={logoutMutation.isPending}
             onLogout={() => logoutMutation.mutate()}
+            onEditProfile={(returnFocusSelector) =>
+              setAccountDialog({ kind: 'profile', returnFocusSelector })
+            }
+            onChangePassword={(returnFocusSelector) =>
+              setAccountDialog({ kind: 'password', returnFocusSelector })
+            }
             compact
           />
         }
@@ -147,6 +161,12 @@ export function DashboardLayout() {
             accountName={accountName}
             isLoggingOut={logoutMutation.isPending}
             onLogout={() => logoutMutation.mutate()}
+            onEditProfile={(returnFocusSelector) =>
+              setAccountDialog({ kind: 'profile', returnFocusSelector })
+            }
+            onChangePassword={(returnFocusSelector) =>
+              setAccountDialog({ kind: 'password', returnFocusSelector })
+            }
           />
         </header>
 
@@ -203,6 +223,17 @@ export function DashboardLayout() {
           )}
         </main>
       </div>
+      {accountDialog?.kind === 'profile' ? (
+        <AccountProfileDialog
+          onDismiss={() => setAccountDialog(null)}
+          returnFocusSelector={accountDialog.returnFocusSelector}
+        />
+      ) : accountDialog?.kind === 'password' ? (
+        <PasswordChangeDialog
+          onDismiss={() => setAccountDialog(null)}
+          returnFocusSelector={accountDialog.returnFocusSelector}
+        />
+      ) : null}
     </div>
   )
 }
