@@ -1,12 +1,13 @@
 import { ArrowLeft } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 type TutorPageHeaderProps = {
   title: string
   backLabel?: string
+  action?: ReactNode
 } & (
-  | { backTo?: string; onBack?: never }
-  | { backTo?: never; onBack: () => void }
+  { backTo?: string; onBack?: never } | { backTo?: never; onBack: () => void }
 )
 
 const backButtonClassName =
@@ -17,9 +18,10 @@ export function TutorPageHeader({
   backLabel = 'Kembali ke dashboard',
   backTo = '/tutor/dashboard',
   onBack,
+  action,
 }: TutorPageHeaderProps) {
   return (
-    <header className="sticky top-0 z-30 grid min-h-[85px] grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2.5 border-b bg-card p-5">
+    <header className="sticky top-0 z-30 grid min-h-[72px] grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2.5 border-b bg-card px-4 py-2">
       {onBack ? (
         <button
           type="button"
@@ -38,9 +40,10 @@ export function TutorPageHeader({
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </Link>
       )}
-      <h1 className="min-w-0 text-center text-base font-bold leading-[1.2]">
+      <h1 className="min-w-0 break-words text-center text-base font-bold leading-6">
         {title}
       </h1>
+      {action}
     </header>
   )
 }

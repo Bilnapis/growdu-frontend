@@ -1,4 +1,5 @@
 import { NotificationsPage } from '@/features/notifications/NotificationsPage'
+import { ParentLayout } from '@/features/parent-portal/ParentLayout'
 import { Navigate, createBrowserRouter } from 'react-router-dom'
 import {
   adminReportRoutes,
@@ -25,6 +26,7 @@ import {
   AdminLoginRoute,
   AuthenticatedRoute,
   OwnerRoute,
+  ParentRoute,
   PlatformAdminRoute,
   TenantContextRoute,
   TutorRoute,
@@ -94,6 +96,77 @@ export const router = createBrowserRouter([
           {
             element: <TenantContextRoute />,
             children: [
+              {
+                element: <ParentRoute />,
+                children: [
+                  {
+                    path: 'parent',
+                    element: <ParentLayout />,
+                    children: [
+                      {
+                        index: true,
+                        element: <Navigate to="dashboard" replace />,
+                      },
+                      {
+                        path: 'dashboard',
+                        lazy: async () => ({
+                          Component: (
+                            await import('@/features/parent-portal/ParentSchedulePages')
+                          ).ParentDashboardPage,
+                        }),
+                      },
+                      {
+                        path: 'sessions',
+                        lazy: async () => ({
+                          Component: (
+                            await import('@/features/parent-portal/ParentSchedulePages')
+                          ).ParentSchedulePage,
+                        }),
+                      },
+                      {
+                        path: 'sessions/:id',
+                        lazy: async () => ({
+                          Component: (
+                            await import('@/features/parent-portal/ParentSchedulePages')
+                          ).ParentSessionDetailPage,
+                        }),
+                      },
+                      {
+                        path: 'invoices',
+                        lazy: async () => ({
+                          Component: (
+                            await import('@/features/parent-portal/ParentInvoicePages')
+                          ).ParentInvoicesPage,
+                        }),
+                      },
+                      {
+                        path: 'invoices/:id',
+                        lazy: async () => ({
+                          Component: (
+                            await import('@/features/parent-portal/ParentInvoicePages')
+                          ).ParentInvoiceDetailPage,
+                        }),
+                      },
+                      {
+                        path: 'reports',
+                        lazy: async () => ({
+                          Component: (
+                            await import('@/features/parent-portal/ParentReportPages')
+                          ).ParentReportsPage,
+                        }),
+                      },
+                      {
+                        path: 'reports/:studentId/:groupId',
+                        lazy: async () => ({
+                          Component: (
+                            await import('@/features/parent-portal/ParentReportPages')
+                          ).ParentReportDetailPage,
+                        }),
+                      },
+                    ],
+                  },
+                ],
+              },
               {
                 element: <TutorRoute />,
                 children: [

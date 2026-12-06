@@ -31,6 +31,10 @@ export function getDefaultAuthenticatedPath(
     return '/tutor/dashboard'
   }
 
+  if (user?.role === 'parent') {
+    return '/parent/dashboard'
+  }
+
   return '/dashboard'
 }
 
@@ -95,7 +99,9 @@ function isAuthUser(value: unknown): value is AuthUser {
     (typeof user.tenantName === 'string' || user.tenantName === null) &&
     (typeof user.profileId === 'string' || user.profileId === null) &&
     (typeof user.profileName === 'string' || user.profileName === null) &&
-    (user.menuPermissions === undefined || user.menuPermissions === null ||
-      (Array.isArray(user.menuPermissions) && user.menuPermissions.every(isOperatorMenu)))
+    (user.menuPermissions === undefined ||
+      user.menuPermissions === null ||
+      (Array.isArray(user.menuPermissions) &&
+        user.menuPermissions.every(isOperatorMenu)))
   )
 }

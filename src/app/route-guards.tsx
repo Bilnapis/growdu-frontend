@@ -131,6 +131,16 @@ export function TutorRoute({ children }: GuardProps) {
   )
 }
 
+export function ParentRoute({ children }: GuardProps) {
+  const location = useLocation()
+  const user = getStoredAuthUser()
+  if (!isAuthenticated() || !user)
+    return <Navigate to="/login" replace state={{ from: location }} />
+  if (user.role !== 'parent')
+    return <Navigate to={getDefaultAuthenticatedPath(user)} replace />
+  return children ?? <Outlet />
+}
+
 export function AdminLoginRoute({ children }: GuardProps) {
   const admin = getStoredPlatformAdmin()
 

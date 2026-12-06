@@ -14,5 +14,9 @@ export function DashboardLandingPage() {
     return <Navigate to="/tutor/dashboard" replace />
   }
 
+  if (user?.role === 'parent') {
+    return <Navigate to="/parent/dashboard" replace />
+  }
+
   return <SetupPage />
 }
