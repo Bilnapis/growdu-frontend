@@ -1,22 +1,23 @@
 import type { ReactNode } from 'react'
-import { Download, ReceiptText } from 'lucide-react'
-import { usePdfPreview } from '@/hooks/use-pdf-preview'
+import { ReceiptText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { PdfPreviewButton } from '@/components/ui/pdf-preview-button'
 import {
   getInvoicePdf,
+  invoicePaymentStatusLabels,
   type InvoiceDetail,
-  type InvoiceStatus,
+  type InvoicePaymentStatus,
 } from '../api/invoices-api'
 import { dateLabel, invoiceError, periodLabel, rupiah } from '../invoice-format'
 
-export function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
+export function InvoiceStatusBadge({
+  status,
+}: {
+  status: InvoicePaymentStatus
+}) {
   return (
     <span className={`invoice-badge invoice-badge-${status}`}>
-      {status === 'paid'
-        ? 'Lunas'
-        : status === 'overdue'
-          ? 'Terlambat'
-          : 'Belum Bayar'}
+      {invoicePaymentStatusLabels[status]}
     </span>
   )
 }
@@ -127,7 +128,7 @@ export function InvoiceBrief({
           <span>Kode Invoice</span>
           <strong>{invoice.number}</strong>
         </div>
-        <InvoiceStatusBadge status={invoice.status} />
+        <InvoiceStatusBadge status={invoice.paymentStatus} />
       </div>
       <dl className="invoice-brief-fields">
         <div>
@@ -157,28 +158,12 @@ export function InvoicePdfButton({
   id: string
   number: string
 }) {
-  const preview = usePdfPreview({
-    load: () => getInvoicePdf(id),
-    title: number,
-    errorMessage: invoiceError,
-  })
   return (
-    <div>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={preview.isPending}
-        onClick={preview.open}
-      >
-        <Download size={15} aria-hidden="true" />
-        {preview.isPending ? 'Menyiapkan PDF...' : 'Unduh PDF'}
-      </Button>
-      {preview.error ? (
-        <p role="alert" className="invoice-error-text">
-          {preview.error}
-        </p>
-      ) : null}
-    </div>
+    <PdfPreviewButton
+      load={() => getInvoicePdf(id)}
+      title={number}
+      errorMessage={invoiceError}
+    />
   )
 }
 export function InvoiceMetadata({ invoice }: { invoice: InvoiceDetail }) {

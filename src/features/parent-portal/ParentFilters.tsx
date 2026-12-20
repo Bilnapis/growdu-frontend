@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 import { billingToday } from '@/features/invoices/invoice-format'
 import { useParentChildren } from './api'
 import { getParentReportPeriod } from './parent-format'
@@ -72,6 +73,7 @@ function FilterDialog({
       : (params.get('period') ?? ''),
   )
   const [status, setStatus] = useState(params.get('status') ?? '')
+  const showAllPeriods = kind === 'invoices' && !period
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -113,7 +115,7 @@ function FilterDialog({
               Anak
               <Select
                 id="schedule-filter-child"
-                className="mt-1"
+                className={kind === 'invoices' ? 'mt-1 font-normal' : 'mt-1'}
                 value={studentId}
                 onChange={(event) => setStudentId(event.target.value)}
                 disabled={children.isPending || children.isError}
@@ -171,20 +173,40 @@ function FilterDialog({
                 </label>
               </>
             ) : (
-              <label
-                htmlFor="parent-filter-period"
-                className="text-xs font-semibold"
-              >
-                {kind === 'reports' ? 'Periode laporan' : 'Periode'}
-                <Input
-                  id="parent-filter-period"
-                  className={dateInputClassName}
-                  type="month"
-                  required={kind === 'reports'}
-                  value={period}
-                  onChange={(event) => setPeriod(event.target.value)}
-                />
-              </label>
+              <div>
+                <label
+                  htmlFor="parent-filter-period"
+                  className="block text-xs font-semibold"
+                >
+                  {kind === 'reports' ? 'Periode laporan' : 'Periode'}
+                </label>
+                <div className="group relative">
+                  <Input
+                    id="parent-filter-period"
+                    className={cn(
+                      dateInputClassName,
+                      kind === 'invoices' && 'font-normal',
+                      showAllPeriods &&
+                        'text-transparent focus:text-foreground',
+                    )}
+                    type="month"
+                    required={kind === 'reports'}
+                    value={period}
+                    aria-describedby={
+                      showAllPeriods ? 'parent-filter-period-empty' : undefined
+                    }
+                    onChange={(event) => setPeriod(event.target.value)}
+                  />
+                  {showAllPeriods ? (
+                    <span
+                      id="parent-filter-period-empty"
+                      className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-normal group-focus-within:sr-only"
+                    >
+                      Semua periode
+                    </span>
+                  ) : null}
+                </div>
+              </div>
             )}
             {kind === 'invoices' ? (
               <label
@@ -194,7 +216,7 @@ function FilterDialog({
                 Status
                 <Select
                   id="parent-filter-status"
-                  className="mt-1"
+                  className="mt-1 font-normal"
                   value={status}
                   onChange={(event) => setStatus(event.target.value)}
                 >

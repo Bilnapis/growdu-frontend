@@ -1,19 +1,14 @@
 import { DetailBackLink } from '@/components/ui/detail-back-link'
-import { useEffect, useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
-import { Link, useSearchParams } from 'react-router-dom'
-import { CheckCircle2, CircleAlert, Pencil, ReceiptText } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
+import { CheckCircle2, CircleAlert, Clock3, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogBody } from '@/components/ui/dialog'
-import { getPaymentProof, type InvoiceDetail } from '../api/invoices-api'
-import { useInvoice } from '../hooks/use-invoices'
 import {
-  dateLabel,
-  invoiceError,
-  periodLabel,
-  rupiah,
-  timeLabel,
-} from '../invoice-format'
+  invoicePaymentStatusLabels,
+  type InvoiceDetail,
+} from '../api/invoices-api'
+import { useInvoice, useInvoiceSubmissions } from '../hooks/use-invoices'
+import { dateLabel, periodLabel, rupiah, timeLabel } from '../invoice-format'
 import {
   InvoiceChargeTable,
   InvoiceError,
@@ -24,6 +19,9 @@ import {
 } from './InvoiceShared'
 import { EditInvoiceDialog, ReverseInvoiceDialog } from './InvoiceDialogs'
 import { InvoicePaymentDialog } from './InvoicePaymentForm'
+import { InvoiceSubmissionPanel } from './InvoiceSubmissionPanel'
+import { InvoiceVerificationDialog } from './InvoiceVerificationDialog'
+import { StudentOverdueInvoicesDialog } from './StudentOverdueInvoicesDialog'
 import '../invoices.css'
 
 const eventLabels: Record<string, string> = {
@@ -32,13 +30,27 @@ const eventLabels: Record<string, string> = {
   payment_recorded: 'Pembayaran dicatat',
   payment_reversed: 'Pencatatan pelunasan dibatalkan',
   student_status_changed: 'Status siswa diperbarui',
+  payment_submission_created: 'Bukti pembayaran dikirim',
+  payment_submission_approved: 'Bukti pembayaran disetujui',
+  payment_submission_rejected: 'Bukti pembayaran ditolak',
+  payment_submission_cancelled: 'Pengajuan bukti dibatalkan',
 }
 
 export function InvoiceDetailView({ id }: { id: string }) {
   const query = useInvoice(id)
+  const [submissionPage, setSubmissionPage] = useState(1)
+  const submissions = useInvoiceSubmissions(id, submissionPage)
   const [editing, setEditing] = useState(false)
   const [params, setParams] = useSearchParams()
   const invoice = query.data
+  const { hash } = useLocation()
+  const hasInvoice = Boolean(invoice)
+  useEffect(() => {
+    if (hasInvoice && hash === '#invoice-verification')
+      document
+        .getElementById('invoice-verification')
+        ?.scrollIntoView({ block: 'start' })
+  }, [hasInvoice, hash])
   function closeAction() {
     setParams(
       (previous) => {
@@ -70,6 +82,13 @@ export function InvoiceDetailView({ id }: { id: string }) {
                   onClick={() => setParams({ action: 'reverse' })}
                 >
                   Ubah Status
+                </Button>
+              ) : invoice.paymentStatus === 'verifying' ? (
+                <Button
+                  size="sm"
+                  onClick={() => setParams({ action: 'verify' })}
+                >
+                  Verifikasi Pembayaran
                 </Button>
               ) : (
                 <Button
@@ -172,7 +191,13 @@ export function InvoiceDetailView({ id }: { id: string }) {
               </details>
             </div>
             <aside className="invoice-stack">
-              <InvoicePaymentPanel invoice={invoice} />
+              <InvoicePaymentPanel invoice={invoice}>
+                <InvoiceSubmissionPanel
+                  invoice={invoice}
+                  query={submissions}
+                  onPageChange={setSubmissionPage}
+                />
+              </InvoicePaymentPanel>
               <InvoicePanel title="Rekening Tujuan Bimbel">
                 {invoice.snapshot.bankAccount ? (
                   <div className="invoice-bank">
@@ -201,12 +226,13 @@ export function InvoiceDetailView({ id }: { id: string }) {
                     Seluruh tunggakan yang melewati tenggang harus dilunasi agar
                     siswa dapat aktif kembali.
                   </p>
-                  <Button asChild size="sm" variant="outline">
-                    <Link
-                      to={`/invoices?studentId=${invoice.studentId}&period=&status=overdue`}
-                    >
-                      Lihat tunggakan siswa
-                    </Link>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-haspopup="dialog"
+                    onClick={() => setParams({ action: 'overdue' })}
+                  >
+                    Lihat tunggakan siswa
                   </Button>
                 </div>
               ) : null}
@@ -224,48 +250,45 @@ export function InvoiceDetailView({ id }: { id: string }) {
           {params.get('action') === 'payment' ? (
             <InvoicePaymentDialog id={id} onClose={closeAction} />
           ) : null}
+          {params.get('action') === 'verify' ? (
+            <InvoiceVerificationDialog id={id} onDismiss={closeAction} />
+          ) : null}
+          {params.get('action') === 'overdue' ? (
+            <StudentOverdueInvoicesDialog
+              studentId={invoice.studentId}
+              studentName={invoice.studentName}
+              currentInvoiceId={id}
+              onDismiss={closeAction}
+            />
+          ) : null}
         </>
       )}
     </div>
   )
 }
 
-function InvoicePaymentPanel({ invoice }: { invoice: InvoiceDetail }) {
+function InvoicePaymentPanel({
+  invoice,
+  children,
+}: {
+  invoice: InvoiceDetail
+  children: ReactNode
+}) {
   const payment = invoice.payments.find((item) => !item.reversedAt)
-  const [proof, setProof] = useState<string | null>(null)
-  const [error, setError] = useState<unknown>(null)
-  const preview = useMutation({
-    mutationFn: () =>
-      payment
-        ? getPaymentProof(invoice.id, payment.id)
-        : Promise.reject(new Error('No payment')),
-    onSuccess: (blob) => setProof(URL.createObjectURL(blob)),
-    onError: setError,
-  })
-  useEffect(
-    () => () => {
-      if (proof) URL.revokeObjectURL(proof)
-    },
-    [proof],
-  )
   return (
-    <InvoicePanel
-      title={invoice.status === 'paid' ? 'Status Pembayaran' : 'Status Tagihan'}
-    >
+    <InvoicePanel title="Status Pembayaran">
       <div
-        className={`invoice-status-box invoice-status-box-${invoice.status}`}
+        className={`invoice-status-box invoice-status-box-${invoice.paymentStatus}`}
       >
         {invoice.status === 'paid' ? (
           <CheckCircle2 size={20} aria-hidden="true" />
+        ) : invoice.paymentStatus === 'verifying' ? (
+          <Clock3 size={20} aria-hidden="true" />
         ) : (
           <CircleAlert size={20} aria-hidden="true" />
         )}
         <div>
-          {invoice.status === 'paid'
-            ? 'Tagihan LUNAS'
-            : invoice.status === 'overdue'
-              ? 'Tagihan Terlambat'
-              : 'Belum Dibayar'}
+          {invoicePaymentStatusLabels[invoice.paymentStatus]}
           <p>
             {payment
               ? `Dibayar ${timeLabel(payment.paidAt)}`
@@ -273,6 +296,18 @@ function InvoicePaymentPanel({ invoice }: { invoice: InvoiceDetail }) {
           </p>
         </div>
       </div>
+      {invoice.paymentStatus === 'rejected' ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Bukti pembayaran ditolak. Orang tua dapat mengirim ulang bukti yang
+          sesuai.
+        </p>
+      ) : null}
+      {invoice.status === 'overdue' && invoice.paymentStatus !== 'overdue' ? (
+        <p className="mt-3 text-sm text-destructive">
+          Tagihan sudah melewati jatuh tempo dan tetap tercatat sebagai
+          tunggakan sampai pelunasan disetujui.
+        </p>
+      ) : null}
       {payment ? (
         <>
           <dl className="invoice-payment-info">
@@ -304,29 +339,6 @@ function InvoicePaymentPanel({ invoice }: { invoice: InvoiceDetail }) {
               {payment.note}
             </p>
           ) : null}
-          {payment.proofName ? (
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-4 w-full"
-              disabled={preview.isPending}
-              onClick={() => {
-                setError(null)
-                preview.mutate()
-              }}
-            >
-              <ReceiptText size={14} aria-hidden="true" />
-              <span className="truncate">
-                {preview.isPending ? 'Memuat bukti...' : payment.proofName}
-              </span>
-              <span className="ml-auto">Lihat Bukti</span>
-            </Button>
-          ) : null}
-          {error ? (
-            <p role="alert" className="invoice-error-text">
-              {invoiceError(error)}
-            </p>
-          ) : null}
         </>
       ) : (
         <p className="mt-3 text-xs text-muted-foreground">
@@ -334,21 +346,7 @@ function InvoicePaymentPanel({ invoice }: { invoice: InvoiceDetail }) {
           {dateLabel(invoice.suspensionDate)}.
         </p>
       )}
-      {proof ? (
-        <Dialog
-          title="Bukti Pembayaran"
-          onDismiss={() => setProof(null)}
-          size="medium"
-        >
-          <DialogBody>
-            <img
-              src={proof}
-              alt={`Bukti pembayaran ${invoice.number}`}
-              className="max-h-[70dvh] w-full object-contain"
-            />
-          </DialogBody>
-        </Dialog>
-      ) : null}
+      {children}
     </InvoicePanel>
   )
 }

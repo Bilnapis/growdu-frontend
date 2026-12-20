@@ -18,7 +18,7 @@ export const periodLabel = (period: string) =>
 export const dateLabel = (date: string) =>
   new Intl.DateTimeFormat('id-ID', {
     day: '2-digit',
-    month: 'short',
+    month: 'long',
     year: 'numeric',
     timeZone: 'Asia/Jakarta',
   }).format(new Date(date.length === 10 ? `${date}T00:00:00+07:00` : date))

@@ -15,7 +15,7 @@ type SummaryCardProps = {
 type SummaryCardGridProps = {
   label: string
   children: ReactNode
-  columns?: 2 | 3 | 4
+  columns?: 2 | 3 | 4 | 6
   mobileColumns?: 1 | 2
   isLoading?: boolean
 }
@@ -26,6 +26,16 @@ const toneClasses: Record<SummaryCardTone, string> = {
   muted: 'bg-muted text-muted-foreground',
   warning: 'bg-[var(--color-warning-bg)] text-[var(--color-warning)]',
   danger: 'bg-[var(--color-danger-bg)] text-[var(--color-danger)]',
+}
+
+const columnClasses: Record<
+  NonNullable<SummaryCardGridProps['columns']>,
+  string
+> = {
+  2: '',
+  3: 'xl:grid-cols-3',
+  4: 'xl:grid-cols-4',
+  6: 'md:grid-cols-3 xl:grid-cols-6',
 }
 
 export function SummaryCard({
@@ -64,7 +74,7 @@ export function SummaryCardGrid({
     <section
       aria-label={label}
       aria-busy={isLoading}
-      className={`mt-5 grid min-w-0 gap-3 ${mobileColumns === 2 ? 'grid-cols-2' : 'grid-cols-1'} sm:grid-cols-2 ${columns === 4 ? 'xl:grid-cols-4' : columns === 3 ? 'xl:grid-cols-3' : ''}`}
+      className={`mt-5 grid min-w-0 gap-3 ${mobileColumns === 2 ? 'grid-cols-2' : 'grid-cols-1'} sm:grid-cols-2 ${columnClasses[columns]}`}
     >
       {children}
     </section>

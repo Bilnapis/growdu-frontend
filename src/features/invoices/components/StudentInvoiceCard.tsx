@@ -53,7 +53,7 @@ export function StudentInvoiceCard({
             <p>
               {periodLabel(latest.period)} · {rupiah(latest.total)}
             </p>
-            <InvoiceStatusBadge status={latest.status} />
+            <InvoiceStatusBadge status={latest.paymentStatus} />
             <p className="text-xs text-muted-foreground">
               Jatuh tempo {dateLabel(latest.dueDate)}
             </p>

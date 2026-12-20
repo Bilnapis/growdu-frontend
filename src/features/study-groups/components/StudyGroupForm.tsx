@@ -1,6 +1,6 @@
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, Info, Plus, Search, Trash2 } from 'lucide-react'
+import { AlertCircle, Plus, Search, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TableRowActions } from '@/components/ui/table-row-actions'
 import { Input } from '@/components/ui/input'
@@ -41,6 +41,11 @@ const days = [
 ] as const
 
 const scheduleSelectClassName = 'h-[38px] py-0 text-[13px] font-normal'
+const scheduleTimeOptions = Array.from({ length: 48 }, (_, index) => {
+  const hour = String(Math.floor(index / 2)).padStart(2, '0')
+  const minute = index % 2 === 0 ? '00' : '30'
+  return `${hour}:${minute}`
+})
 
 const newSchedule = (): ScheduleDraft => ({
   tutorId: '',
@@ -208,10 +213,8 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
               hari/tentor/jam/ruangan berbeda.
             </p>
             <fieldset className="study-group-form__period">
-              <legend>Periode Belajar</legend>
-              <p className="study-group-form__hint">
-                Tentukan rentang tanggal aktif untuk kelompok belajar ini.
-              </p>
+              <legend className="sr-only">Periode Belajar</legend>
+              <h3 aria-hidden="true">Periode Belajar</h3>
               <div className="study-group-form__row">
                 <Field
                   label="Tanggal Mulai"
@@ -445,10 +448,10 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
                         htmlFor={`schedule-${index}-start-time`}
                         required
                       >
-                        <Input
+                        <Select
                           id={`schedule-${index}-start-time`}
+                          className={scheduleSelectClassName}
                           required
-                          type="time"
                           value={schedule.startTime}
                           aria-invalid={scheduleInvalid}
                           aria-describedby={
@@ -459,17 +462,29 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
                               startTime: event.target.value,
                             })
                           }
-                        />
+                        >
+                          {schedule.startTime &&
+                          !scheduleTimeOptions.includes(schedule.startTime) ? (
+                            <option value={schedule.startTime} disabled>
+                              {schedule.startTime}
+                            </option>
+                          ) : null}
+                          {scheduleTimeOptions.map((time) => (
+                            <option value={time} key={time}>
+                              {time}
+                            </option>
+                          ))}
+                        </Select>
                       </Field>
                       <Field
                         label="Jam Selesai"
                         htmlFor={`schedule-${index}-end-time`}
                         required
                       >
-                        <Input
+                        <Select
                           id={`schedule-${index}-end-time`}
+                          className={scheduleSelectClassName}
                           required
-                          type="time"
                           value={schedule.endTime}
                           aria-invalid={scheduleInvalid}
                           aria-describedby={
@@ -480,7 +495,19 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
                               endTime: event.target.value,
                             })
                           }
-                        />
+                        >
+                          {schedule.endTime &&
+                          !scheduleTimeOptions.includes(schedule.endTime) ? (
+                            <option value={schedule.endTime} disabled>
+                              {schedule.endTime}
+                            </option>
+                          ) : null}
+                          {scheduleTimeOptions.map((time) => (
+                            <option value={time} key={time}>
+                              {time}
+                            </option>
+                          ))}
+                        </Select>
                       </Field>
                     </div>
                   </div>
@@ -612,15 +639,6 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
                 </p>
               ) : null}
             </div>
-            {!group ? (
-              <p className="study-group-form__capacity">
-                <Info aria-hidden="true" />
-                <span>
-                  Kapasitas ideal kelompok belajar: 4 - 8 siswa. Klik tombol “+
-                  Tambah Siswa” untuk menambah peserta.
-                </span>
-              </p>
-            ) : null}
           </section>
           {error ? (
             <p role="alert" className="study-group-form__error">
@@ -629,9 +647,6 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
           ) : null}
         </div>
         <footer className="study-group-form__footer">
-          <p>
-            {pending ? 'Menyimpan perubahan...' : 'Perubahan belum disimpan.'}
-          </p>
           <div>
             <Button asChild variant="outline">
               <Link to={group ? `/study-groups/${group.id}` : '/study-groups'}>

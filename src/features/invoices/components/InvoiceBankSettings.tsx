@@ -32,8 +32,9 @@ function InvoiceBankSettingsContent({ tenantId }: { tenantId: string | null }) {
     <section className="tenant-settings-panel invoices mt-5">
       <h2 className="text-xl font-semibold">Rekening Pembayaran SPP</h2>
       <p className="my-3 text-sm text-muted-foreground">
-        Rekening tujuan untuk invoice berikutnya. Invoice yang sudah terbit
-        menyimpan rekening sebelumnya.
+        Rekening tujuan untuk invoice berikutnya dan invoice belum lunas yang
+        belum memiliki rekening. Invoice yang sudah memiliki rekening tetap
+        menggunakan rekening tersimpan.
       </p>
       {query.isPending ? (
         <p role="status">Memuat rekening...</p>

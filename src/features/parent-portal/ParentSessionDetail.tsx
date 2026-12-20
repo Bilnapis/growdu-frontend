@@ -56,19 +56,21 @@ export function ParentSessionDetail({ session }: { session: Session }) {
 
   return (
     <div className="w-full min-w-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="break-words text-2xl font-bold tracking-tight">
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="min-w-0 break-words text-lg font-bold tracking-tight">
           {session.studyGroupName}
         </h2>
         <span
-          className={`rounded-md px-2 py-1 text-[11px] font-bold ${status.style}`}
+          className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-bold ${status.style}`}
         >
           {status.label}
         </span>
       </div>
       <div className="mt-[18px] grid min-w-0 gap-4">
         <section className="rounded-lg border bg-card p-5">
-          <h2 className="text-base font-bold">Informasi Sesi Pertemuan</h2>
+          <h2 className="text-[15px] font-bold leading-6">
+            Informasi Sesi Pertemuan
+          </h2>
           <dl className="mt-3.5 grid gap-y-4">
             {[
               ['Tentor Pengajar', session.tutorName],
@@ -97,7 +99,7 @@ export function ParentSessionDetail({ session }: { session: Session }) {
         </section>
 
         <section className="rounded-lg border bg-card p-[18px]">
-          <h2 className="text-sm font-bold">
+          <h2 className="text-[15px] font-bold leading-6">
             Materi &amp; Catatan Sesi Pertemuan
           </h2>
           <dl className="mt-2 space-y-2">
@@ -112,11 +114,11 @@ export function ParentSessionDetail({ session }: { session: Session }) {
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-bold">Catatan Tentor</dt>
+              <dt className="text-xs font-bold">Catatan</dt>
               <dd className="mt-1.5 min-h-[62px] whitespace-pre-wrap break-words rounded-md border px-3 py-2.5 text-xs leading-5">
                 {session.tutorNote || (
                   <span className="text-muted-foreground">
-                    Belum ada catatan sesi pertemuan.
+                    Catatan belum diisi oleh tentor.
                   </span>
                 )}
               </dd>
@@ -126,7 +128,9 @@ export function ParentSessionDetail({ session }: { session: Session }) {
 
         <section className="overflow-hidden rounded-lg border bg-card">
           <div className="flex flex-wrap items-center gap-2 border-b px-5 py-4">
-            <h2 className="text-base font-bold">Data Presensi Anak</h2>
+            <h2 className="text-[15px] font-bold leading-6">
+              Data Presensi Anak
+            </h2>
           </div>
           <div className="space-y-2 px-5 py-3">
             {session.children.length ? (

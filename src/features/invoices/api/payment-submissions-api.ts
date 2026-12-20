@@ -22,11 +22,32 @@ export type SubmissionPage = {
   meta: { page: number; limit: number; total: number; totalPages: number }
 }
 export const submissionLabels: Record<SubmissionStatus, string> = {
-  pending: 'Menunggu verifikasi',
+  pending: 'Sedang Diverifikasi',
   approved: 'Disetujui',
   rejected: 'Ditolak',
   cancelled: 'Dibatalkan otomatis',
 }
+export const getInvoiceSubmissions = (
+  id: string,
+  page: number,
+  signal?: AbortSignal,
+) =>
+  apiRequest<SubmissionPage>(
+    `/invoices/${encodeURIComponent(id)}/payment-submissions?page=${page}&limit=10`,
+    { signal },
+  )
+export const getSubmissionProof = (
+  id: string,
+  submissionId: string,
+  signal?: AbortSignal,
+) =>
+  apiRequest<Blob>(
+    `/invoices/${id}/payment-submissions/${submissionId}/proof`,
+    {
+      responseType: 'blob',
+      signal,
+    },
+  )
 export const reviewSubmission = (
   id: string,
   submissionId: string,

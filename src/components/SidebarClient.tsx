@@ -123,7 +123,7 @@ export function SidebarClient({
 
   const navigation = (
     <nav aria-label="Navigasi operasional bimbel">
-      <ul className="grid gap-1 p-1">
+      <ul className="grid gap-1">
         {sidebarClientItems
           .filter(({ id }) => !visibleItems || visibleItems.includes(id))
           .map(({ id, label, icon: Icon }) => {
@@ -134,7 +134,7 @@ export function SidebarClient({
                 <button
                   type="button"
                   className={cn(
-                    'flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-[13px] font-semibold leading-[1.3] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                    'flex w-full items-center gap-2.5 rounded-md px-4 py-3 text-left text-[13px] font-semibold leading-[1.3] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                     collapsed && 'lg:justify-center',
                     isActive
                       ? 'bg-primary text-white'
@@ -217,7 +217,7 @@ export function SidebarClient({
       <aside
         id={id}
         className={cn(
-          'hidden shrink-0 flex-col border-r border-border bg-card p-5 lg:flex lg:min-h-screen lg:w-[264px]',
+          'hidden shrink-0 flex-col border-r border-border bg-card px-2.5 py-4 lg:flex lg:min-h-screen lg:w-[264px]',
           collapsed && 'lg:w-20 lg:px-3',
           className,
         )}

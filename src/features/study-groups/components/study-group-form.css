@@ -94,8 +94,7 @@
 .study-group-form__error button {
   text-decoration: underline;
 }
-.study-group-form__hint,
-.study-group-form__capacity {
+.study-group-form__hint {
   font-size: 12px;
   line-height: 1.35;
   color: var(--color-muted);
@@ -108,14 +107,6 @@
   padding: 14px;
   border: var(--border-default);
   border-radius: var(--radius-md);
-}
-.study-group-form__period legend {
-  width: 100%;
-  padding: 0;
-  color: var(--color-text);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.35;
 }
 .study-group-form__schedule {
   min-width: 0;
@@ -259,21 +250,13 @@
   text-align: center;
   margin-top: 6px;
 }
-.study-group-form__capacity {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-start;
-}
-.study-group-form__capacity svg {
-  margin-top: 1px;
-}
 .study-group-form__footer {
   position: sticky;
   bottom: 0;
   z-index: 10;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--space-3);
   min-height: 56px;
   margin-top: auto;
@@ -281,11 +264,6 @@
   border: var(--border-default);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-}
-.study-group-form__footer p {
-  color: var(--color-muted);
-  font-size: 13px;
-  font-weight: 600;
 }
 .study-group-form__footer > div {
   display: flex;
@@ -318,8 +296,9 @@
   font-size: 13px;
 }
 .study-group-form__search:focus-within {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  border-width: 2px;
+  border-color: var(--color-primary);
+  padding: 0 11px;
 }
 .study-group-form__picker-table-wrap {
   overflow-x: auto;

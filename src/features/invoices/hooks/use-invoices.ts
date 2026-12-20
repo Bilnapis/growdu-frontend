@@ -4,6 +4,10 @@ import { getStoredSelectedTenantId } from '@/lib/tenant-session'
 import { hasMenuAccess } from '@/lib/menu-access'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import {
+  getInvoiceSubmissions,
+  getSubmissionProof,
+} from '../api/payment-submissions-api'
+import {
   getInvoice,
   getInvoices,
   getInvoiceSummary,
@@ -56,6 +60,21 @@ export function useInvoice(id: string) {
     refetchInterval: 60_000,
   })
 }
+export function useInvoiceSubmissions(id: string, page = 1) {
+  return useQuery({
+    queryKey: [...invoiceKey(), 'payment-submissions', id, page],
+    queryFn: ({ signal }) => getInvoiceSubmissions(id, page, signal),
+    enabled: Boolean(id),
+    refetchInterval: 60_000,
+  })
+}
+export function useInvoiceSubmissionProof(id: string, submissionId: string) {
+  return useQuery({
+    queryKey: [...invoiceKey(), 'payment-submission-proof', id, submissionId],
+    queryFn: ({ signal }) => getSubmissionProof(id, submissionId, signal),
+    enabled: Boolean(id && submissionId),
+  })
+}
 export function useInvoiceOptions() {
   return useQuery({
     queryKey: [...invoiceKey(), 'options'],
@@ -91,9 +110,13 @@ export function useInvoiceMutation<TInput, TOutput>(
     retry: false,
     onSuccess: async () => {
       await Promise.all(
-        ['invoices', 'students', 'study-groups', 'tutor-students'].map((key) =>
-          client.invalidateQueries({ queryKey: [key] }),
-        ),
+        [
+          'invoices',
+          'students',
+          'study-groups',
+          'tutor-students',
+          'parent-portal',
+        ].map((key) => client.invalidateQueries({ queryKey: [key] })),
       )
     },
   })

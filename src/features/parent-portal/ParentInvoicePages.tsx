@@ -1,12 +1,20 @@
 import { parentError } from './parent-format'
 import { useParentFilters } from './use-parent-filters'
-import { useState, type FormEvent } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
-  billingToday,
+  useEffect,
+  useId,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Check, Copy, InfoIcon } from 'lucide-react'
+import { useParams } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogBody } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { PdfPreviewButton } from '@/components/ui/pdf-preview-button'
+import {
   dateLabel,
   periodLabel,
   rupiah,
@@ -24,16 +32,9 @@ import {
   type ParentInvoice,
   type ParentInvoiceDetail,
 } from './api'
-import {
-  submissionLabels,
-  type PaymentSubmission,
-} from '@/features/invoices/api/payment-submissions-api'
-import {
-  ParentDownload,
-  ParentPagination,
-  ParentPanel,
-  ParentQueryState,
-} from './ParentShared'
+import type { PaymentSubmission } from '@/features/invoices/api/payment-submissions-api'
+import { ParentPagination, ParentPanel, ParentQueryState } from './ParentShared'
+import { ParentInvoiceCard } from './ParentInvoiceCard'
 import '@/features/invoices/invoices.css'
 
 export function ParentInvoicesPage() {
@@ -44,6 +45,7 @@ export function ParentInvoicesPage() {
     studentId: params.get('studentId') ?? '',
     period: params.get('period') ?? '',
     status: params.get('status') ?? '',
+    paymentStatus: params.get('paymentStatus') ?? '',
   })
   return (
     <>
@@ -54,30 +56,8 @@ export function ParentInvoicesPage() {
         empty={query.data?.data.length === 0}
       >
         <div className="space-y-3">
-          {query.data?.data.map((i) => (
-            <ParentPanel key={i.id}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-primary-text">
-                  {i.studentName}
-                </p>
-                <InvoiceStatusBadge status={i.status} />
-              </div>
-              <Link
-                to={`/parent/invoices/${i.id}`}
-                className="mt-2 block text-base font-bold hover:underline"
-              >
-                {i.number}
-              </Link>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {periodLabel(i.period)} · Jatuh tempo {dateLabel(i.dueDate)}
-              </p>
-              <p className="mt-3 text-lg font-bold">{rupiah(i.total)}</p>
-              {i.submissionStatus ? (
-                <p className="mt-2 text-xs font-semibold">
-                  Bukti pembayaran: {submissionLabels[i.submissionStatus]}
-                </p>
-              ) : null}
-            </ParentPanel>
+          {query.data?.data.map((invoice) => (
+            <ParentInvoiceCard key={invoice.id} invoice={invoice} />
           ))}
         </div>
         <ParentPagination page={query.data} />
@@ -86,13 +66,36 @@ export function ParentInvoicesPage() {
   )
 }
 
-function jakartaDateTime() {
-  return `${billingToday()}T${new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date())}`
+function isValidPaymentProof(file: unknown): file is File {
+  return (
+    file instanceof File &&
+    file.size > 0 &&
+    file.size <= 5 * 1024 * 1024 &&
+    ['image/png', 'image/jpeg'].includes(file.type)
+  )
 }
 
-function PaymentSubmissionForm({ invoice }: { invoice: ParentInvoiceDetail }) {
+function PaymentSubmissionDialog({
+  invoice,
+  onDismiss,
+}: {
+  invoice: ParentInvoiceDetail
+  onDismiss: () => void
+}) {
+  const formId = useId()
   const [requestId, setRequestId] = useState(() => crypto.randomUUID())
   const [validation, setValidation] = useState<string | null>(null)
+  const [copyStatus, setCopyStatus] = useState<
+    'idle' | 'copying' | 'copied' | 'error'
+  >('idle')
+  const [preview, setPreview] = useState<{ url: string; name: string } | null>(
+    null,
+  )
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview.url)
+    }
+  }, [preview])
   const client = useQueryClient()
   const mutation = useMutation({
     mutationFn: (body: FormData) =>
@@ -102,123 +105,208 @@ function PaymentSubmissionForm({ invoice }: { invoice: ParentInvoiceDetail }) {
       ),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ['parent-portal'] })
+      onDismiss()
     },
     onError: (error) => {
       if (error instanceof ApiError && error.status === 409)
         void client.invalidateQueries({ queryKey: ['parent-portal'] })
     },
   })
+  async function copyAccountNumber() {
+    const accountNumber = invoice.bankAccount?.accountNumber
+    if (!accountNumber || copyStatus === 'copying') return
+    setCopyStatus('copying')
+    try {
+      await navigator.clipboard.writeText(accountNumber)
+      setCopyStatus('copied')
+    } catch {
+      setCopyStatus('error')
+    }
+  }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (mutation.isPending) return
     const form = new FormData(event.currentTarget)
     const file = form.get('file')
-    const rawDate = form.get('paidAt')
-    if (
-      !(file instanceof File) ||
-      !file.size ||
-      file.size > 5 * 1024 * 1024 ||
-      !['image/png', 'image/jpeg'].includes(file.type)
-    ) {
+    if (!isValidPaymentProof(file)) {
       setValidation('Pilih bukti JPG atau PNG maksimal 5 MB.')
       return
     }
-    const paidAt =
-      typeof rawDate === 'string'
-        ? new Date(`${rawDate}:00+07:00`)
-        : new Date('invalid')
-    if (!Number.isFinite(paidAt.getTime()) || paidAt.getTime() > Date.now()) {
-      setValidation('Tanggal transfer tidak valid atau berada di masa depan.')
-      return
-    }
     setValidation(null)
-    form.set('paidAt', paidAt.toISOString())
     form.set('requestId', requestId)
     form.set('version', String(invoice.version))
     mutation.mutate(form)
   }
   return (
-    <ParentPanel title="Kirim bukti pembayaran">
-      <p className="mb-4 text-sm text-muted-foreground">
-        Transfer penuh sebesar{' '}
-        <strong className="text-foreground">{rupiah(invoice.total)}</strong> ke
-        rekening di atas. Invoice menjadi lunas setelah admin menyetujui bukti.
-      </p>
-      <form
-        onSubmit={submit}
-        onChange={() => {
-          setRequestId(crypto.randomUUID())
-          mutation.reset()
-          setValidation(null)
-        }}
-      >
-        <fieldset disabled={mutation.isPending} className="space-y-4">
-          <label className="block text-sm font-semibold">
-            Tanggal dan jam transfer (WIB)
-            <Input
-              className="mt-1"
-              type="datetime-local"
-              name="paidAt"
-              required
-              defaultValue={jakartaDateTime()}
-              min={`${invoice.issuedDate}T00:00`}
-              max={jakartaDateTime()}
-            />
-          </label>
-          <label className="block text-sm font-semibold">
-            Nomor referensi (opsional)
-            <Input className="mt-1" name="reference" maxLength={100} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Catatan (opsional)
-            <Input className="mt-1" name="note" maxLength={1000} />
-          </label>
-          <label className="block text-sm font-semibold">
-            Bukti transfer
-            <Input
-              className="mt-1"
-              type="file"
-              name="file"
-              accept="image/png,image/jpeg"
-              required
-              aria-describedby="proof-help"
-            />
-          </label>
-          <p id="proof-help" className="text-xs text-muted-foreground">
-            JPG atau PNG, maksimal 5 MB.
-          </p>
-          {validation || mutation.error ? (
-            <p role="alert" className="text-sm text-destructive">
-              {validation || parentError(mutation.error)}
+    <Dialog
+      title="Pembayaran SPP"
+      size="small"
+      isPending={mutation.isPending}
+      onDismiss={onDismiss}
+    >
+      <DialogBody>
+        <ParentPanel title="Rekening Bimbel">
+          <div className="space-y-1 break-words text-sm">
+            <p>
+              {invoice.bankAccount?.bankName} {invoice.bankAccount?.branch} a.n.{' '}
+              {invoice.bankAccount?.accountHolder}
             </p>
-          ) : null}
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={mutation.isPending}
-          >
-            {mutation.isPending ? 'Mengirim bukti…' : 'Kirim bukti pembayaran'}
-          </Button>
-        </fieldset>
-      </form>
-    </ParentPanel>
+            <div className="flex items-center gap-0.5">
+              <p className="min-w-0 break-all text-lg font-bold">
+                {invoice.bankAccount?.accountNumber}
+              </p>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="shrink-0"
+                aria-label="Salin nomor rekening"
+                title="Salin nomor rekening"
+                disabled={
+                  !invoice.bankAccount?.accountNumber ||
+                  copyStatus === 'copying'
+                }
+                onClick={() => void copyAccountNumber()}
+              >
+                <Copy className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+            <p
+              role="status"
+              className={`text-xs ${copyStatus === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}
+            >
+              {copyStatus === 'copied'
+                ? 'Nomor rekening berhasil disalin.'
+                : copyStatus === 'error'
+                  ? 'Tidak dapat menyalin. Pilih dan salin nomor rekening secara manual.'
+                  : ''}
+            </p>
+          </div>
+        </ParentPanel>
+        <ParentPanel title="Kirim bukti pembayaran">
+          <p className="mb-4 text-sm text-muted-foreground">
+            Transfer dengan nominal{' '}
+            <strong className="text-foreground">{rupiah(invoice.total)}</strong>{' '}
+            ke rekening bimbel. Selanjutnya bukti transfer akan segera
+            diverifikasi oleh Admin.
+          </p>
+          <form id={formId} onSubmit={submit}>
+            <fieldset disabled={mutation.isPending} className="space-y-4">
+              <label className="block text-sm font-semibold">
+                Bukti transfer
+                <Input
+                  className="mt-1"
+                  type="file"
+                  name="file"
+                  accept="image/png,image/jpeg"
+                  required
+                  aria-describedby="proof-help"
+                  onChange={(event) => {
+                    setRequestId(crypto.randomUUID())
+                    mutation.reset()
+                    setValidation(null)
+                    setPreview(null)
+                    const file = event.currentTarget.files?.[0]
+                    if (!file) return
+                    if (!isValidPaymentProof(file)) {
+                      setValidation('Pilih bukti JPG atau PNG maksimal 5 MB.')
+                      return
+                    }
+                    setPreview({
+                      url: URL.createObjectURL(file),
+                      name: file.name,
+                    })
+                  }}
+                />
+              </label>
+              {preview ? (
+                <figure className="space-y-2">
+                  <img
+                    src={preview.url}
+                    alt="Preview bukti transfer yang dipilih"
+                    className="max-h-64 w-full rounded-lg border bg-muted object-contain"
+                    onError={() => {
+                      setPreview(null)
+                      setValidation(
+                        'Preview tidak dapat ditampilkan. Pilih gambar JPG atau PNG lain.',
+                      )
+                    }}
+                  />
+                  <figcaption className="break-words text-xs text-muted-foreground">
+                    {preview.name}
+                  </figcaption>
+                </figure>
+              ) : null}
+              <p id="proof-help" className="text-xs text-muted-foreground">
+                JPG atau PNG, maksimal 5 MB.
+              </p>
+              {validation || mutation.error ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {validation || parentError(mutation.error)}
+                </p>
+              ) : null}
+            </fieldset>
+          </form>
+        </ParentPanel>
+        <Button
+          type="submit"
+          form={formId}
+          className="w-full"
+          disabled={mutation.isPending}
+        >
+          {mutation.isPending ? 'Menyimpan…' : 'Simpan'}
+        </Button>
+      </DialogBody>
+    </Dialog>
+  )
+}
+
+function PaymentSubmissionFooter({
+  invoice,
+}: {
+  invoice: ParentInvoiceDetail
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <footer className="sticky bottom-0 z-20 -mx-4 -mb-5 mt-auto border-t bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <Button
+        type="button"
+        className="w-full"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        Kirim bukti pembayaran
+      </Button>
+      {open ? (
+        <PaymentSubmissionDialog
+          invoice={invoice}
+          onDismiss={() => setOpen(false)}
+        />
+      ) : null}
+    </footer>
   )
 }
 
 export function ParentInvoiceDetailPage() {
   const { id = '' } = useParams()
-  const { page } = useParentFilters()
   const query = useParentResource<ParentInvoiceDetail>(
     `invoices/${encodeURIComponent(id)}`,
     {},
     Boolean(id),
   )
-  const history = useParentResource<Page<PaymentSubmission>>(
-    `invoices/${encodeURIComponent(id)}/payment-submissions`,
-    { page, limit: 10 },
-    Boolean(query.data),
-  )
   const invoice = query.data
+  const awaitingVerification =
+    invoice?.status !== 'paid' && invoice?.submissionStatus === 'pending'
+  const paymentRejected = invoice?.paymentStatus === 'rejected'
+  const latestHistory = useParentResource<Page<PaymentSubmission>>(
+    `invoices/${encodeURIComponent(id)}/payment-submissions`,
+    { page: 1, limit: awaitingVerification ? 10 : 1 },
+    awaitingVerification || paymentRejected,
+  )
+  const pendingProof = latestHistory.data?.data.find(
+    (submission) => submission.status === 'pending',
+  )
+  const latestSubmission = latestHistory.data?.data[0]
   return (
     <>
       <ParentQueryState
@@ -227,128 +315,254 @@ export function ParentInvoiceDetailPage() {
         retry={() => void query.refetch()}
       >
         {invoice ? (
-          <>
-            <ParentPanel>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-bold">{invoice.number}</h2>
-                <InvoiceStatusBadge status={invoice.status} />
-              </div>
-              <p className="mt-2 font-semibold text-primary-text">
-                {invoice.studentName} · {invoice.studentCode}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {periodLabel(invoice.period)} · Jatuh tempo{' '}
-                {dateLabel(invoice.dueDate)}
-              </p>
-              <div className="invoices mt-4">
+          <div className="flex min-h-[calc(100dvh-72px-2.5rem)] min-w-0 flex-col gap-4">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3.5 [&>.invoice-badge]:ml-auto [&>.invoice-badge]:shrink-0 [&>.invoice-badge]:rounded-md">
+              <ParentInvoiceNumber key={invoice.id} number={invoice.number} />
+              <InvoiceStatusBadge status={invoice.paymentStatus} />
+            </div>
+            {invoice.billingBlocked ? (
+              <section
+                role="status"
+                aria-labelledby="parent-invoice-billing-blocked"
+                className="grid gap-4 rounded-[var(--radius-lg)] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] p-3.5 text-[13px] leading-normal"
+              >
+                <div className="flex items-center gap-2 text-[var(--color-danger)]">
+                  <InfoIcon
+                    size={18}
+                    strokeWidth={2}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+                  <h2
+                    id="parent-invoice-billing-blocked"
+                    className="text-sm font-semibold"
+                  >
+                    Siswa dinonaktifkan karena tunggakan SPP
+                  </h2>
+                </div>
+                <p className="text-xs text-[var(--color-neutral-600)]">
+                  Seluruh tunggakan yang melewati tenggang perlu dilunasi agar
+                  blokir SPP dapat dibuka. Bukti yang masih diverifikasi belum
+                  menghapus tunggakan.
+                </p>
+              </section>
+            ) : null}
+            {awaitingVerification ? (
+              <section
+                aria-labelledby="parent-invoice-payment-verification"
+                className="rounded-[var(--radius-lg)] border border-[var(--color-info-border)] bg-[var(--color-info-bg)] p-3.5 leading-normal"
+              >
+                <div
+                  role="status"
+                  className="flex items-center gap-2 text-[var(--color-info-text)]"
+                >
+                  <InfoIcon
+                    size={18}
+                    strokeWidth={2}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+                  <h2
+                    id="parent-invoice-payment-verification"
+                    className="text-sm font-semibold"
+                  >
+                    Bukti pembayaran sedang diverifikasi admin.
+                  </h2>
+                </div>
+                <div className="mt-3">
+                  <ParentQueryState
+                    pending={latestHistory.isPending}
+                    error={latestHistory.error}
+                    retry={() => void latestHistory.refetch()}
+                  >
+                    {pendingProof ? (
+                      <PaymentSubmissionProof
+                        key={pendingProof.id}
+                        path={`/parents/me/invoices/${id}/payment-submissions/${pendingProof.id}/proof`}
+                        filename={pendingProof.proofName}
+                        label="Lihat Bukti Pembayaran"
+                        fullWidth
+                      />
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        Bukti yang menunggu verifikasi tidak tersedia.
+                      </p>
+                    )}
+                  </ParentQueryState>
+                </div>
+              </section>
+            ) : null}
+            <ParentInvoiceDetailSection title="Informasi Invoice SPP">
+              <dl className="grid gap-y-4">
+                {[
+                  ['Nama Siswa', invoice.studentName],
+                  ['Periode Invoice', periodLabel(invoice.period)],
+                  ['Jatuh Tempo', dateLabel(invoice.dueDate)],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-[11px] font-medium text-muted-foreground">
+                      {label}
+                    </dt>
+                    <dd className="mt-0.5 break-words text-[13px] font-semibold">
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+                {paymentRejected ? (
+                  <div>
+                    <dt className="text-[11px] font-medium text-muted-foreground">
+                      Alasan Penolakan
+                    </dt>
+                    <dd className="mt-0.5 text-[13px]">
+                      <ParentQueryState
+                        pending={latestHistory.isPending}
+                        error={latestHistory.error}
+                        retry={() => void latestHistory.refetch()}
+                      >
+                        <p className="whitespace-pre-wrap break-words font-semibold">
+                          {(latestSubmission?.status === 'rejected' &&
+                            latestSubmission.reason) ||
+                            'Alasan penolakan belum tersedia.'}
+                        </p>
+                      </ParentQueryState>
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+            </ParentInvoiceDetailSection>
+            <ParentInvoiceDetailSection
+              title="Rincian Tagihan"
+              action={
+                <PdfPreviewButton
+                  load={() =>
+                    apiRequest<Blob>(`/parents/me/invoices/${id}/pdf`, {
+                      responseType: 'blob',
+                    })
+                  }
+                  title={invoice.number}
+                  errorMessage={parentError}
+                />
+              }
+            >
+              <div className="invoices">
                 <InvoiceChargeTable invoice={invoice} />
               </div>
-              <div className="mt-4">
-                <ParentDownload
-                  path={`/parents/me/invoices/${id}/pdf`}
-                  filename={`${invoice.number}.pdf`}
-                />
-              </div>
-            </ParentPanel>
-            {invoice.billingBlocked ? (
-              <p
-                role="status"
-                className="rounded-xl border border-destructive/30 bg-card p-4 text-sm"
-              >
-                Anak nonaktif karena tunggakan SPP. Seluruh tunggakan yang
-                melewati tenggang perlu dilunasi agar blokir SPP dapat dibuka.
-                Bukti yang masih diverifikasi belum menghapus tunggakan.
-              </p>
-            ) : null}
-            {invoice.status !== 'paid' ? (
-              <ParentPanel title="Rekening tujuan">
-                {invoice.bankAccount ? (
-                  <div className="space-y-1 text-sm">
-                    <p>
-                      {invoice.bankAccount.bankName}{' '}
-                      {invoice.bankAccount.branch}
-                    </p>
-                    <p className="text-lg font-bold">
-                      {invoice.bankAccount.accountNumber}
-                    </p>
-                    <p>a.n. {invoice.bankAccount.accountHolder}</p>
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Rekening tujuan belum tersedia pada invoice ini. Hubungi
-                    admin bimbel untuk pembayaran.
-                  </p>
-                )}
-              </ParentPanel>
-            ) : null}
-            {invoice.status !== 'paid' &&
-            invoice.submissionStatus === 'pending' ? (
-              <p
-                role="status"
-                className="rounded-xl border bg-card p-4 text-sm font-semibold"
-              >
-                Bukti pembayaran sedang diverifikasi admin.
-              </p>
-            ) : null}
-            {invoice.status !== 'paid' &&
-            invoice.submissionStatus !== 'pending' &&
-            invoice.bankAccount ? (
-              <PaymentSubmissionForm
-                key={`${id}-${invoice.version}-${invoice.submissionStatus}`}
-                invoice={invoice}
-              />
+            </ParentInvoiceDetailSection>
+            {invoice.status !== 'paid' && !invoice.bankAccount ? (
+              <ParentInvoiceDetailSection title="Rekening Bimbel">
+                <p className="text-sm text-muted-foreground">
+                  Rekening tujuan belum tersedia pada invoice ini. Hubungi admin
+                  bimbel untuk pembayaran.
+                </p>
+              </ParentInvoiceDetailSection>
             ) : null}
             {invoice.payments.length ? (
-              <ParentPanel title="Riwayat pembayaran">
-                <ul className="space-y-3">
+              <ParentInvoiceDetailSection title="Riwayat Pembayaran">
+                <ul className="space-y-2">
                   {invoice.payments.map((p) => (
-                    <li key={p.id} className="text-sm">
+                    <li
+                      key={p.id}
+                      className="rounded-lg border p-3.5 text-[13px]"
+                    >
                       <strong>
                         {rupiah(p.amount)} ·{' '}
                         {p.reversedAt ? 'Pencatatan dibatalkan' : 'Lunas'}
                       </strong>
-                      <p className="mt-1 text-muted-foreground">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         {timeLabel(p.paidAt)} ·{' '}
                         {p.method === 'cash' ? 'Tunai' : 'Transfer bank'}
                       </p>
                     </li>
                   ))}
                 </ul>
-              </ParentPanel>
+              </ParentInvoiceDetailSection>
             ) : null}
-            <ParentPanel title="Riwayat pengajuan bukti">
-              <ParentQueryState
-                pending={history.isPending}
-                error={history.error}
-                retry={() => void history.refetch()}
-                empty={history.data?.data.length === 0}
-              >
-                <ul className="space-y-4">
-                  {history.data?.data.map((s) => (
-                    <li
-                      key={s.id}
-                      className="space-y-2 border-b pb-4 last:border-0"
-                    >
-                      <p className="text-sm font-bold">
-                        {submissionLabels[s.status]}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Dikirim {timeLabel(s.createdAt)} · {rupiah(s.amount)}
-                      </p>
-                      {s.reason ? <p className="text-sm">{s.reason}</p> : null}
-                      <PaymentSubmissionProof
-                        path={`/parents/me/invoices/${id}/payment-submissions/${s.id}/proof`}
-                        filename={s.proofName}
-                      />
-                    </li>
-                  ))}
-                </ul>
-                <ParentPagination page={history.data} />
-              </ParentQueryState>
-            </ParentPanel>
-          </>
+            {invoice.status !== 'paid' &&
+            invoice.submissionStatus !== 'pending' &&
+            invoice.bankAccount ? (
+              <PaymentSubmissionFooter
+                key={`${id}-${invoice.version}-${invoice.submissionStatus}`}
+                invoice={invoice}
+              />
+            ) : null}
+          </div>
         ) : null}
       </ParentQueryState>
     </>
+  )
+}
+
+function ParentInvoiceNumber({ number }: { number: string }) {
+  const [copyStatus, setCopyStatus] = useState<
+    'idle' | 'copying' | 'copied' | 'error'
+  >('idle')
+
+  async function copyInvoiceNumber() {
+    if (copyStatus === 'copying') return
+    setCopyStatus('copying')
+    try {
+      await navigator.clipboard.writeText(number)
+      setCopyStatus('copied')
+    } catch {
+      setCopyStatus('error')
+    }
+  }
+
+  return (
+    <div className="min-w-0">
+      <div className="flex items-center gap-1">
+        <h2 className="min-w-0 break-words text-[16px] font-bold tracking-tight">
+          {number}
+        </h2>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 shrink-0"
+          aria-label="Salin nomor invoice"
+          title="Salin nomor invoice"
+          disabled={copyStatus === 'copying'}
+          onClick={() => void copyInvoiceNumber()}
+        >
+          {copyStatus === 'copied' ? (
+            <Check className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Copy className="h-4 w-4" aria-hidden="true" />
+          )}
+        </Button>
+      </div>
+      <p
+        role="status"
+        className={
+          copyStatus === 'error' ? 'text-xs text-destructive' : 'sr-only'
+        }
+      >
+        {copyStatus === 'copied'
+          ? 'Nomor invoice berhasil disalin.'
+          : copyStatus === 'error'
+            ? 'Nomor invoice gagal disalin. Coba lagi.'
+            : ''}
+      </p>
+    </div>
+  )
+}
+
+function ParentInvoiceDetailSection({
+  title,
+  action,
+  children,
+}: {
+  title: string
+  action?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section className="min-w-0 rounded-lg border bg-card p-3.5">
+      <div className="mb-3.5 flex items-center justify-between gap-2">
+        <h2 className="min-w-0 text-[15px] font-bold leading-6">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
   )
 }

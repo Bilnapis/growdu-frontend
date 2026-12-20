@@ -1,6 +1,20 @@
 import { apiRequest } from '@/services/api-client'
 
 export type InvoiceStatus = 'paid' | 'unpaid' | 'overdue'
+export type InvoicePaymentStatus = InvoiceStatus | 'verifying' | 'rejected'
+export const invoicePaymentStatusLabels: Record<InvoicePaymentStatus, string> =
+  {
+    unpaid: 'Belum Bayar',
+    verifying: 'Sedang Diverifikasi',
+    paid: 'Lunas',
+    rejected: 'Ditolak',
+    overdue: 'Terlambat',
+  }
+export function isInvoicePaymentStatus(
+  value: string | null,
+): value is InvoicePaymentStatus {
+  return value !== null && Object.hasOwn(invoicePaymentStatusLabels, value)
+}
 export type InvoiceItemKind = 'tuition' | 'charge' | 'discount'
 export type BankAccount = {
   bankName: string
@@ -31,6 +45,7 @@ export type InvoiceListItem = {
   suspensionDate: string
   total: number
   status: InvoiceStatus
+  paymentStatus: InvoicePaymentStatus
   version: number
   updatedAt: string
 }
@@ -87,6 +102,7 @@ export type InvoiceFilters = {
   search?: string
   period?: string
   status?: InvoiceStatus
+  paymentStatus?: InvoicePaymentStatus
   groupId?: string
   studentId?: string
 }
@@ -95,6 +111,7 @@ export type InvoicePage = {
   meta: { page: number; limit: number; total: number; totalPages: number }
 }
 export type InvoiceSummary = {
+  paymentStatusCounts: Record<InvoicePaymentStatus, number>
   total: number
   totalAmount: number
   paid: number

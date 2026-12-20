@@ -73,10 +73,10 @@ export function ParentDashboardPage() {
   return (
     <>
       <div>
-        <h1 className="text-xl font-bold">
+        <h1 className="text-lg font-bold">
           Halo, {user?.profileName || 'Orang tua'}!
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-xs text-muted-foreground">
           Pantau jadwal, tagihan, dan perkembangan belajar anak.
         </p>
       </div>
@@ -104,7 +104,7 @@ export function ParentDashboardPage() {
           </h2>
           <Link
             to="/parent/sessions"
-            className="py-2 text-xs font-semibold text-primary-text underline"
+            className="py-2 text-xs font-semibold text-primary-text"
           >
             Lihat semua
           </Link>

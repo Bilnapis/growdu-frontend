@@ -115,6 +115,14 @@
   background: var(--color-warning-bg);
   color: var(--color-warning);
 }
+.invoice-badge-verifying {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+}
+.invoice-badge-rejected {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
 .invoice-badge-overdue {
   background: var(--color-danger-bg);
   color: var(--color-danger);
@@ -203,6 +211,16 @@
   color: var(--color-warning);
 }
 .invoice-status-box-overdue {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger);
+}
+.invoice-status-box-verifying {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+.invoice-status-box-rejected {
   background: var(--color-danger-bg);
   border-color: var(--color-danger-border);
   color: var(--color-danger);

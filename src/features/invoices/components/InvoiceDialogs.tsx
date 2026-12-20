@@ -185,7 +185,7 @@ export function InvoiceSettingsDialog({
             </FormSection>
             <FormSection
               title="Rekening Pembayaran SPP"
-              description="Rekening tujuan untuk invoice berikutnya. Invoice yang sudah terbit menyimpan rekening sebelumnya."
+              description="Rekening tujuan untuk invoice berikutnya dan invoice belum lunas yang belum memiliki rekening. Invoice yang sudah memiliki rekening tetap menggunakan rekening tersimpan."
             >
               <div className="space-y-3.5">
                 {isOwner ? (
@@ -203,24 +203,6 @@ export function InvoiceSettingsDialog({
                         setValidationError('')
                       }}
                     />
-                    {settings.bankAccount && hasBankDetails ? (
-                      <div className="flex flex-wrap items-center justify-end gap-2 md:col-span-3">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() =>
-                            setBankDraft({
-                              bankName: '',
-                              branch: '',
-                              accountNumber: '',
-                              accountHolder: '',
-                            })
-                          }
-                        >
-                          Hapus rekening untuk invoice baru
-                        </Button>
-                      </div>
-                    ) : null}
                   </fieldset>
                 ) : (
                   <div className="space-y-3">

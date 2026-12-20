@@ -4,6 +4,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   Banknote,
   CalendarClock,
+  CircleX,
+  Clock3,
   Eye,
   Pencil,
   ReceiptText,
@@ -26,6 +28,10 @@ import {
 } from '../hooks/use-invoices'
 import { billingToday, dateLabel, periodLabel, rupiah } from '../invoice-format'
 import type { InvoiceFilters, InvoiceListItem } from '../api/invoices-api'
+import {
+  invoicePaymentStatusLabels,
+  isInvoicePaymentStatus,
+} from '../api/invoices-api'
 import { InvoiceError, InvoiceStatusBadge } from './InvoiceShared'
 import { GenerateInvoicesDialog, InvoiceSettingsDialog } from './InvoiceDialogs'
 import { InvoicePaymentDialog } from './InvoicePaymentForm'
@@ -38,6 +44,7 @@ export function InvoiceManagement() {
   const [message, setMessage] = useState('')
   const [paymentInvoiceId, setPaymentInvoiceId] = useState<string | null>(null)
   const rawStatus = params.get('status')
+  const rawPaymentStatus = params.get('paymentStatus')
   const month = params.get('period') ?? billingToday().slice(0, 7)
   const filters: InvoiceFilters = {
     page: Math.max(1, Number(params.get('page')) || 1),
@@ -48,6 +55,9 @@ export function InvoiceManagement() {
       rawStatus === 'paid' || rawStatus === 'unpaid' || rawStatus === 'overdue'
         ? rawStatus
         : undefined,
+    paymentStatus: isInvoicePaymentStatus(rawPaymentStatus)
+      ? rawPaymentStatus
+      : undefined,
     groupId: params.get('groupId') || undefined,
     studentId: params.get('studentId') || undefined,
   }
@@ -57,6 +67,7 @@ export function InvoiceManagement() {
     page: undefined,
     limit: undefined,
     status: undefined,
+    paymentStatus: undefined,
   })
   const options = useInvoiceOptions()
   const settings = useInvoiceSettings()
@@ -64,6 +75,7 @@ export function InvoiceManagement() {
     setParams((previous) => {
       const next = new URLSearchParams(previous)
       next.set(name, value)
+      if (name === 'paymentStatus') next.delete('status')
       if (name !== 'page') next.delete('page')
       return next
     })
@@ -116,6 +128,7 @@ export function InvoiceManagement() {
       ) : null}
       <SummaryCardGrid
         label="Ringkasan invoice SPP"
+        columns={6}
         mobileColumns={2}
         isLoading={summary.isPending}
       >
@@ -127,19 +140,30 @@ export function InvoiceManagement() {
         <SummaryCard
           icon={Banknote}
           label="Lunas"
-          value={summary.data?.paid}
+          value={summary.data?.paymentStatusCounts.paid}
           tone="success"
         />
         <SummaryCard
           icon={Wallet}
           label="Belum Bayar"
-          value={summary.data?.unpaid}
+          value={summary.data?.paymentStatusCounts.unpaid}
           tone="warning"
+        />
+        <SummaryCard
+          icon={Clock3}
+          label="Sedang Diverifikasi"
+          value={summary.data?.paymentStatusCounts.verifying}
+        />
+        <SummaryCard
+          icon={CircleX}
+          label="Ditolak"
+          value={summary.data?.paymentStatusCounts.rejected}
+          tone="danger"
         />
         <SummaryCard
           icon={CalendarClock}
           label="Terlambat"
-          value={summary.data?.overdue}
+          value={summary.data?.paymentStatusCounts.overdue}
           tone="danger"
         />
       </SummaryCardGrid>
@@ -164,13 +188,17 @@ export function InvoiceManagement() {
           <Select
             className="h-10 min-w-28 text-[13px] font-semibold"
             aria-label="Filter status invoice"
-            value={filters.status ?? ''}
-            onChange={(event) => filter('status', event.target.value)}
+            value={filters.paymentStatus ?? ''}
+            onChange={(event) => filter('paymentStatus', event.target.value)}
           >
             <option value="">Semua status</option>
-            <option value="paid">Lunas</option>
-            <option value="unpaid">Belum Bayar</option>
-            <option value="overdue">Terlambat</option>
+            {Object.entries(invoicePaymentStatusLabels).map(
+              ([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ),
+            )}
           </Select>
           <Select
             className="h-10 min-w-28 text-[13px] font-semibold"
@@ -195,6 +223,25 @@ export function InvoiceManagement() {
           >
             Hapus filter siswa
           </Button>
+        ) : null}
+        {filters.status ? (
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <p>
+              Menampilkan tagihan{' '}
+              {invoicePaymentStatusLabels[filters.status].toLowerCase()}
+              {filters.status !== 'paid'
+                ? ', termasuk bukti yang sedang diverifikasi atau ditolak'
+                : ''}
+              .
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => filter('status', '')}
+            >
+              Hapus filter tagihan
+            </Button>
+          </div>
         ) : null}
         {options.isError ? (
           <div className="mt-[14px]">
@@ -341,24 +388,30 @@ function InvoiceRow({
         {dateLabel(invoice.dueDate)}
       </td>
       <td className="px-[18px] py-3">
-        <InvoiceStatusBadge status={invoice.status} />
+        <InvoiceStatusBadge status={invoice.paymentStatus} />
       </td>
       <td className="px-3 py-3">
         <TableRowActions
           label={invoice.number}
           actions={[
             { label: 'Lihat detail', icon: Eye, to: `/invoices/${invoice.id}` },
-            invoice.status === 'paid'
+            invoice.paymentStatus === 'verifying'
               ? {
-                  label: 'Ubah status',
+                  label: 'Verifikasi pembayaran',
                   icon: Pencil,
-                  to: `/invoices/${invoice.id}?action=reverse`,
+                  to: `/invoices/${invoice.id}?action=verify`,
                 }
-              : {
-                  label: 'Ubah status',
-                  icon: Pencil,
-                  onSelect: onConfirmPayment,
-                },
+              : invoice.status === 'paid'
+                ? {
+                    label: 'Ubah status',
+                    icon: Pencil,
+                    to: `/invoices/${invoice.id}?action=reverse`,
+                  }
+                : {
+                    label: 'Ubah status',
+                    icon: Pencil,
+                    onSelect: onConfirmPayment,
+                  },
           ]}
         />
       </td>

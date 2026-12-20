@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,7 +25,12 @@ export function InvoicePaymentDialog({
   onClose: () => void
 }) {
   const query = useInvoice(id)
-  if (query.data && !query.isError && query.data.status !== 'paid') {
+  if (
+    query.data &&
+    !query.isError &&
+    query.data.status !== 'paid' &&
+    query.data.paymentStatus !== 'verifying'
+  ) {
     return (
       <InvoicePaymentForm
         key={`${query.data.id}-${query.data.version}`}
@@ -51,6 +57,18 @@ export function InvoicePaymentDialog({
           <p role="status" className="text-sm text-muted-foreground">
             Invoice sudah lunas.
           </p>
+        ) : query.data.paymentStatus === 'verifying' ? (
+          <div className="space-y-3 text-sm">
+            <p role="status">
+              Bukti pembayaran sedang diverifikasi. Periksa bukti pada detail
+              invoice untuk menyetujui atau menolaknya.
+            </p>
+            <Button asChild>
+              <Link to={`/invoices/${id}?action=verify`} onClick={onClose}>
+                Periksa bukti pembayaran
+              </Link>
+            </Button>
+          </div>
         ) : null}
       </DialogBody>
       <DialogFooter>
