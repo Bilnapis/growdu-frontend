@@ -4,7 +4,7 @@ import { validPeriod } from './format'
 import { TutorReportLayout } from './TutorReportLayout'
 import { ReportDetailContent } from './ReportDetailContent'
 import { ReportDraftActions } from './ReportDraftActions'
-import { ReportError, ReportLoading, ReportPdfButton } from './ReportShared'
+import { ReportError, ReportLoading } from './ReportShared'
 
 export function TutorReportDetailPage() {
   const { groupId = '' } = useParams()
@@ -22,25 +22,17 @@ export function TutorReportDetailPage() {
       ) : query.isError ? (
         <ReportError error={query.error} retry={() => void query.refetch()} />
       ) : (
-        <>
-          {query.data.published ? (
-            <ReportPdfButton groupId={groupId} period={period} />
-          ) : null}
-          <ReportDetailContent
-            group={query.data}
-            renderActions={(contribution) =>
-              contribution.canEdit ? (
-                <div className="lr-actions">
-                  <ReportDraftActions
-                    group={query.data}
-                    contribution={contribution}
-                    basePath="/tutor/reports"
-                  />
-                </div>
-              ) : null
-            }
-          />
-        </>
+        <ReportDetailContent
+          group={query.data}
+          layout="tutor"
+          renderActions={(contribution) => (
+            <ReportDraftActions
+              group={query.data}
+              contribution={contribution}
+              basePath="/tutor/reports"
+            />
+          )}
+        />
       )}
     </TutorReportLayout>
   )

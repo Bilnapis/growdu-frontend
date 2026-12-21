@@ -1,9 +1,14 @@
-import { useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { TutorReportLayout } from './TutorReportLayout'
 import { ReportFormContent } from './ReportFormContent'
+import { validPeriod } from './format'
+
+const basePath = '/tutor/reports'
 
 export function TutorReportFormPage() {
+  const { groupId } = useParams()
   const [params, setParams] = useSearchParams()
+  const period = validPeriod(params.get('period'))
   const step = params.get('step') === 'notes' ? 'notes' : 'group'
   function changeStep(nextStep: 'group' | 'notes') {
     setParams((current) => {
@@ -22,10 +27,15 @@ export function TutorReportFormPage() {
             backLabel: 'Kembali ke evaluasi kelompok',
             onBack: () => changeStep('group'),
           }
-        : {})}
+        : {
+            backLabel: groupId
+              ? 'Kembali ke detail laporan kelompok'
+              : 'Kembali ke daftar laporan',
+            backTo: `${basePath}${groupId ? `/${groupId}` : ''}?period=${period}`,
+          })}
     >
       <ReportFormContent
-        basePath="/tutor/reports"
+        basePath={basePath}
         attendancePlacement="top"
         flow={{ step, onContinue: () => changeStep('notes') }}
       />

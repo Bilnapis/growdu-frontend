@@ -1,4 +1,9 @@
 import { useState, type ReactNode } from 'react'
+import {
+  DetailCard,
+  DetailField,
+  DetailSection,
+} from '@/components/ui/detail-card'
 import { Select } from '@/components/ui/select'
 import type { ReportContribution, ReportGroupDetail } from './api'
 import { dateLabel, monthLabel } from './format'
@@ -12,13 +17,24 @@ import {
 export function ReportDetailContent({
   group,
   renderActions,
+  layout = 'admin',
 }: {
   group: ReportGroupDetail
   renderActions: (contribution: ReportContribution) => ReactNode
+  layout?: 'admin' | 'tutor'
 }) {
   const [studentId, setStudentId] = useState('')
   const groupId = group.id
   const period = group.period
+  const Panel = layout === 'tutor' ? DetailSection : ReportPanel
+  const tutorNames = group.contributions
+    .map(
+      (contribution) =>
+        contribution.published?.snapshot?.tutorName ?? contribution.tutorName,
+    )
+    .join(', ')
+  const sessionAndStudentCount = `${group.sessionCount} sesi · ${group.studentCount} siswa`
+  const publicationCount = `${group.published}/${group.required} tentor terbit`
   const students = [
     ...new Map(
       group.contributions
@@ -43,45 +59,63 @@ export function ReportDetailContent({
   )
   return (
     <>
-      <section className="lr-metadata">
-        <div>
-          <span>Kelompok Belajar</span>
-          <strong>{group.name}</strong>
-        </div>
-        <div>
-          <span>Periode</span>
-          <strong>{monthLabel(period)}</strong>
-        </div>
-        <div>
-          <span>Jumlah sesi dan siswa</span>
-          <strong>
-            {group.sessionCount} sesi · {group.studentCount} siswa
-          </strong>
-        </div>
-        <div>
-          <span>Tentor</span>
-          <strong>
-            {group.contributions.length
-              ? group.contributions
-                  .map(
-                    (contribution) =>
-                      contribution.published?.snapshot?.tutorName ??
-                      contribution.tutorName,
-                  )
-                  .join(', ')
-              : 'Belum ada tentor'}
-          </strong>
-        </div>
-        <div>
-          <span>Status</span>
-          <ReportBadge status={group.status} />
-          <small>
-            {group.published}/{group.required} tentor terbit
-          </small>
-        </div>
-      </section>
+      {layout === 'tutor' ? (
+        <>
+          <DetailCard className="lr-detail-summary flex flex-wrap items-center justify-between gap-2">
+            <h2 className="min-w-0 text-base font-bold tracking-tight">
+              {group.name}
+            </h2>
+            <ReportBadge status={group.status} />
+          </DetailCard>
+          <DetailSection title="Informasi Laporan Kelompok">
+            <dl className="grid gap-y-4">
+              <DetailField label="Periode laporan">
+                {monthLabel(period)}
+              </DetailField>
+              <DetailField label="Jumlah sesi dan siswa">
+                {sessionAndStudentCount}
+              </DetailField>
+              <DetailField label="Tentor">
+                {tutorNames || 'Belum ada tentor'}
+              </DetailField>
+              <DetailField label="Progres penerbitan">
+                {publicationCount}
+              </DetailField>
+            </dl>
+            {group.published ? (
+              <div className="mt-3.5">
+                <ReportPdfButton groupId={groupId} period={period} />
+              </div>
+            ) : null}
+          </DetailSection>
+        </>
+      ) : (
+        <section className="lr-metadata">
+          <div>
+            <span>Kelompok Belajar</span>
+            <strong>{group.name}</strong>
+          </div>
+          <div>
+            <span>Periode</span>
+            <strong>{monthLabel(period)}</strong>
+          </div>
+          <div>
+            <span>Jumlah sesi dan siswa</span>
+            <strong>{sessionAndStudentCount}</strong>
+          </div>
+          <div>
+            <span>Tentor</span>
+            <strong>{tutorNames || 'Belum ada tentor'}</strong>
+          </div>
+          <div>
+            <span>Status</span>
+            <ReportBadge status={group.status} />
+            <small>{publicationCount}</small>
+          </div>
+        </section>
+      )}
       <div className="lr-columns">
-        <ReportPanel
+        <Panel
           title="Laporan Perkembangan per Tentor"
           description="Materi, capaian, dan tindak lanjut yang diisi oleh masing-masing tentor."
         >
@@ -185,9 +219,9 @@ export function ReportDetailContent({
           {!group.contributions.length ? (
             <p>Belum ada sesi atau laporan pada periode ini.</p>
           ) : null}
-        </ReportPanel>
+        </Panel>
         <aside className="lr-sidebar">
-          <ReportPanel
+          <Panel
             title="Catatan per siswa"
             description="Catatan hanya disertakan pada PDF siswa yang bersangkutan."
           >
@@ -207,9 +241,9 @@ export function ReportDetailContent({
                 Belum ada catatan khusus yang diterbitkan.
               </p>
             )}
-          </ReportPanel>
+          </Panel>
           {students.length ? (
-            <ReportPanel
+            <Panel
               title="PDF per siswa"
               description="Evaluasi umum, presensi, dan catatan khusus siswa terpilih."
             >
@@ -230,24 +264,26 @@ export function ReportDetailContent({
                 </Select>
               </div>
               {students.some((student) => student.id === studentId) ? (
-                <ReportPdfButton
-                  groupId={groupId}
-                  period={period}
-                  studentId={studentId}
-                />
+                <div className={layout === 'tutor' ? 'mt-3.5' : undefined}>
+                  <ReportPdfButton
+                    groupId={groupId}
+                    period={period}
+                    studentId={studentId}
+                  />
+                </div>
               ) : null}
-            </ReportPanel>
+            </Panel>
           ) : null}
           {group.contributions
             .filter((c) => c.canEdit)
             .map((c) => (
-              <ReportPanel
+              <Panel
                 key={c.tutorId}
                 title={'Presensi · ' + c.tutorName}
                 description="Data sesi saat ini. PDF menggunakan presensi saat laporan diterbitkan."
               >
                 <AttendanceSummary value={c.attendance} />
-              </ReportPanel>
+              </Panel>
             ))}
         </aside>
       </div>

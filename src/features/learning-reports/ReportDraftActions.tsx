@@ -20,9 +20,11 @@ function StartReportButton({
 }) {
   const navigate = useNavigate()
   const mutation = useReportMutation(createReport)
+  const isTutor = basePath === '/tutor/reports'
   return (
     <div>
       <Button
+        className={isTutor ? 'mt-3 w-full' : undefined}
         disabled={mutation.isPending || !contribution.live?.sessions.length}
         onClick={() =>
           mutation.mutate(

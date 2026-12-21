@@ -329,6 +329,7 @@ function ReportForm({
   )
   const [pendingNote, setPendingNote] = useState(false)
   const [validation, setValidation] = useState('')
+  const [publishConfirmationOpen, setPublishConfirmationOpen] = useState(false)
   const [touchedFields, setTouchedFields] = useState<
     Partial<Record<keyof ReportContent, boolean>>
   >({})
@@ -403,15 +404,13 @@ function ReportForm({
     setVersion(result.version)
     setBaseline(serialized)
     setSaved(true)
-    if (intent === 'publish') {
-      const published = await publishReport(result)
-      if (mounted.current) {
-        safeLeave.current = true
-        void navigate(basePath + '/' + group.id + '?period=' + group.period)
-      }
-      return published
+    const submitted =
+      intent === 'publish' ? await publishReport(result) : result
+    if (mounted.current && (intent === 'publish' || step === 'notes')) {
+      safeLeave.current = true
+      void navigate(basePath + '/' + group.id + '?period=' + group.period)
     }
-    return result
+    return submitted
   })
   const students = [
     ...new Map(
@@ -421,21 +420,40 @@ function ReportForm({
     ).values(),
   ]
   const sessions = contribution.live?.sessions ?? []
-  const attendanceComplete =
+  const requireAttendance = basePath === '/reports'
+  const rosterComplete =
     sessions.length > 0 &&
+    sessions.every((session) => session.students.length > 0)
+  const attendanceComplete =
+    rosterComplete &&
     sessions.every(
       (s) =>
         s.status === 'completed' &&
-        s.students.length > 0 &&
         s.students.every((student) => student.status !== null),
     )
   const requiredContentComplete = reportContentFields.every(
     (field) => !field.required || Boolean(content[field.key].trim()),
   )
-  const publishable = attendanceComplete && requiredContentComplete
+  const publishable =
+    requiredContentComplete &&
+    (requireAttendance ? attendanceComplete : rosterComplete)
+  const publicationHelp =
+    requireAttendance && !attendanceComplete
+      ? 'Lengkapi presensi seluruh sesi sebelum menerbitkan.'
+      : !rosterComplete
+        ? 'Laporan memerlukan sesi dengan daftar siswa untuk terbit.'
+        : step !== 'notes'
+          ? 'Draft dapat disimpan sebelum seluruh evaluasi diisi.'
+          : null
+  const draftSaved = saved && !dirty
   function submit(intent: 'save' | 'publish', event?: FormEvent) {
     event?.preventDefault()
-    if (mutation.isPending || reloading) return
+    if (
+      mutation.isPending ||
+      reloading ||
+      (intent === 'publish' && !publishable)
+    )
+      return
     if (pendingNote) {
       setValidation(
         'Klik Tambah catatan siswa atau kosongkan catatan yang belum ditambahkan.',
@@ -448,18 +466,19 @@ function ReportForm({
       )
       return
     }
-    if (
-      intent === 'publish' &&
-      !window.confirm(
-        'Terbitkan laporan ' +
-          monthLabel(group.period) +
-          '? Perubahan setelah terbit memerlukan revisi yang dibuka admin.',
-      )
-    )
-      return
     setValidation('')
+    if (intent === 'publish') {
+      setPublishConfirmationOpen(true)
+      return
+    }
     setSaved(false)
-    mutation.mutate(intent)
+    mutation.mutate('save')
+  }
+  function confirmPublication() {
+    if (mutation.isPending || reloading || !publishable) return
+    setPublishConfirmationOpen(false)
+    setSaved(false)
+    mutation.mutate('publish')
   }
   function move(groupId: string, period: string, tutorId?: string) {
     void navigate(
@@ -520,22 +539,45 @@ function ReportForm({
         <div className="lr-columns">
           <ReportPanel
             title="Kelompok & periode"
-            description="Lengkapi kelompok, periode, dan evaluasi."
+            description={
+              basePath === '/tutor/reports'
+                ? 'Isi evaluasi pembelajaran kelompok.'
+                : 'Lengkapi kelompok, periode, dan evaluasi.'
+            }
           >
             <fieldset
               disabled={mutation.isPending || reloading}
               className="lr-fields"
             >
-              <ReportSelectionFields
-                group={group}
-                period={group.period}
-                tutorId={contribution.tutorId}
-                onChange={move}
-              />
-              <p className="lr-help">
-                {students.length} siswa · {contribution.live?.subject} ·{' '}
-                {sessions.length} pertemuan pada {monthLabel(group.period)}
-              </p>
+              {basePath === '/tutor/reports' ? (
+                <dl className="lr-fields [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:mt-1 [&_dd]:font-medium [&_dd]:[overflow-wrap:anywhere]">
+                  <div>
+                    <dt>Kelompok belajar</dt>
+                    <dd>{group.name}</dd>
+                  </div>
+                  <div>
+                    <dt>Periode laporan</dt>
+                    <dd>{monthLabel(group.period)}</dd>
+                  </div>
+                  <div>
+                    <dt>Tentor pengisi laporan</dt>
+                    <dd>{contribution.tutorName}</dd>
+                  </div>
+                </dl>
+              ) : (
+                <>
+                  <ReportSelectionFields
+                    group={group}
+                    period={group.period}
+                    tutorId={contribution.tutorId}
+                    onChange={move}
+                  />
+                  <p className="lr-help">
+                    {students.length} siswa · {contribution.live?.subject} ·{' '}
+                    {sessions.length} pertemuan pada {monthLabel(group.period)}
+                  </p>
+                </>
+              )}
               {reportContentFields.map((field) => {
                 const isRequired = Boolean(flow) && field.required
                 const invalid = Boolean(
@@ -641,29 +683,33 @@ function ReportForm({
           </>
         ) : (
           <>
-            <div>
-              {!attendanceComplete ? (
-                <p>Lengkapi presensi seluruh sesi sebelum menerbitkan.</p>
-              ) : (
-                <p>Draft dapat disimpan sebelum seluruh evaluasi diisi.</p>
-              )}
-              {saved && !dirty ? (
-                <p role="status">Draft berhasil disimpan.</p>
+            {publicationHelp || draftSaved ? (
+              <div className="lr-form-status">
+                {publicationHelp ? <p>{publicationHelp}</p> : null}
+                {draftSaved ? (
+                  <p role="status">Draft berhasil disimpan.</p>
+                ) : null}
+              </div>
+            ) : null}
+            <div
+              className={
+                step === 'notes' ? 'lr-actions lr-notes-actions' : 'lr-actions'
+              }
+            >
+              {step !== 'notes' ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={mutation.isPending || reloading}
+                  onClick={() => {
+                    void navigate(
+                      basePath + '/' + group.id + '?period=' + group.period,
+                    )
+                  }}
+                >
+                  Batal
+                </Button>
               ) : null}
-            </div>
-            <div className="lr-actions">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={mutation.isPending || reloading}
-                onClick={() => {
-                  void navigate(
-                    basePath + '/' + group.id + '?period=' + group.period,
-                  )
-                }}
-              >
-                Batal
-              </Button>
               <Button
                 type="submit"
                 variant="outline"
@@ -673,6 +719,7 @@ function ReportForm({
               </Button>
               <Button
                 type="button"
+                aria-haspopup="dialog"
                 disabled={mutation.isPending || reloading || !publishable}
                 onClick={() => submit('publish')}
               >
@@ -697,6 +744,37 @@ function ReportForm({
           />
         ) : null}
       </footer>
+      {publishConfirmationOpen ? (
+        <Dialog
+          title="Terbitkan laporan?"
+          size="small"
+          initialFocusSelector="[data-cancel-publication]"
+          onDismiss={() => setPublishConfirmationOpen(false)}
+        >
+          <DialogBody>
+            <p className="text-sm">
+              Laporan periode {monthLabel(group.period)} akan diterbitkan.
+              Perubahan setelah laporan terbit memerlukan revisi yang dibuka
+              admin.
+            </p>
+          </DialogBody>
+          <DialogFooter>
+            <DialogButton
+              variant="outline"
+              data-cancel-publication
+              onClick={() => setPublishConfirmationOpen(false)}
+            >
+              Batal
+            </DialogButton>
+            <DialogButton
+              disabled={mutation.isPending || reloading || !publishable}
+              onClick={confirmPublication}
+            >
+              Terbitkan laporan
+            </DialogButton>
+          </DialogFooter>
+        </Dialog>
+      ) : null}
       {blocker.state === 'blocked' ? (
         <Dialog
           title="Tinggalkan perubahan?"

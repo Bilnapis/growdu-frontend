@@ -1,16 +1,15 @@
 import { parentError } from './parent-format'
 import { useParentFilters } from './use-parent-filters'
-import {
-  useEffect,
-  useId,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, InfoIcon } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import {
+  DetailCard,
+  DetailField,
+  DetailSection,
+} from '@/components/ui/detail-card'
 import { Dialog, DialogBody } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { PdfPreviewButton } from '@/components/ui/pdf-preview-button'
@@ -316,10 +315,10 @@ export function ParentInvoiceDetailPage() {
       >
         {invoice ? (
           <div className="flex min-h-[calc(100dvh-72px-2.5rem)] min-w-0 flex-col gap-4">
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3.5 [&>.invoice-badge]:ml-auto [&>.invoice-badge]:shrink-0 [&>.invoice-badge]:rounded-md">
+            <DetailCard className="flex flex-wrap items-center justify-between gap-2 [&>.invoice-badge]:ml-auto [&>.invoice-badge]:shrink-0 [&>.invoice-badge]:rounded-md">
               <ParentInvoiceNumber key={invoice.id} number={invoice.number} />
               <InvoiceStatusBadge status={invoice.paymentStatus} />
-            </div>
+            </DetailCard>
             {invoice.billingBlocked ? (
               <section
                 role="status"
@@ -392,21 +391,16 @@ export function ParentInvoiceDetailPage() {
                 </div>
               </section>
             ) : null}
-            <ParentInvoiceDetailSection title="Informasi Invoice SPP">
+            <DetailSection title="Informasi Invoice SPP">
               <dl className="grid gap-y-4">
                 {[
                   ['Nama Siswa', invoice.studentName],
                   ['Periode Invoice', periodLabel(invoice.period)],
                   ['Jatuh Tempo', dateLabel(invoice.dueDate)],
                 ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-[11px] font-medium text-muted-foreground">
-                      {label}
-                    </dt>
-                    <dd className="mt-0.5 break-words text-[13px] font-semibold">
-                      {value}
-                    </dd>
-                  </div>
+                  <DetailField key={label} label={label}>
+                    {value}
+                  </DetailField>
                 ))}
                 {paymentRejected ? (
                   <div>
@@ -429,8 +423,8 @@ export function ParentInvoiceDetailPage() {
                   </div>
                 ) : null}
               </dl>
-            </ParentInvoiceDetailSection>
-            <ParentInvoiceDetailSection
+            </DetailSection>
+            <DetailSection
               title="Rincian Tagihan"
               action={
                 <PdfPreviewButton
@@ -447,17 +441,17 @@ export function ParentInvoiceDetailPage() {
               <div className="invoices">
                 <InvoiceChargeTable invoice={invoice} />
               </div>
-            </ParentInvoiceDetailSection>
+            </DetailSection>
             {invoice.status !== 'paid' && !invoice.bankAccount ? (
-              <ParentInvoiceDetailSection title="Rekening Bimbel">
+              <DetailSection title="Rekening Bimbel">
                 <p className="text-sm text-muted-foreground">
                   Rekening tujuan belum tersedia pada invoice ini. Hubungi admin
                   bimbel untuk pembayaran.
                 </p>
-              </ParentInvoiceDetailSection>
+              </DetailSection>
             ) : null}
             {invoice.payments.length ? (
-              <ParentInvoiceDetailSection title="Riwayat Pembayaran">
+              <DetailSection title="Riwayat Pembayaran">
                 <ul className="space-y-2">
                   {invoice.payments.map((p) => (
                     <li
@@ -475,7 +469,7 @@ export function ParentInvoiceDetailPage() {
                     </li>
                   ))}
                 </ul>
-              </ParentInvoiceDetailSection>
+              </DetailSection>
             ) : null}
             {invoice.status !== 'paid' &&
             invoice.submissionStatus !== 'pending' &&
@@ -544,25 +538,5 @@ function ParentInvoiceNumber({ number }: { number: string }) {
             : ''}
       </p>
     </div>
-  )
-}
-
-function ParentInvoiceDetailSection({
-  title,
-  action,
-  children,
-}: {
-  title: string
-  action?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <section className="min-w-0 rounded-lg border bg-card p-3.5">
-      <div className="mb-3.5 flex items-center justify-between gap-2">
-        <h2 className="min-w-0 text-[15px] font-bold leading-6">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
   )
 }
