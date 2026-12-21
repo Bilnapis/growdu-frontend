@@ -5,6 +5,7 @@ import { TutorReportLayout } from './TutorReportLayout'
 import { ReportDetailContent } from './ReportDetailContent'
 import { ReportDraftActions } from './ReportDraftActions'
 import { ReportError, ReportLoading } from './ReportShared'
+import { TutorReportPdfAction } from './TutorReportPdfAction'
 
 export function TutorReportDetailPage() {
   const { groupId = '' } = useParams()
@@ -22,17 +23,20 @@ export function TutorReportDetailPage() {
       ) : query.isError ? (
         <ReportError error={query.error} retry={() => void query.refetch()} />
       ) : (
-        <ReportDetailContent
-          group={query.data}
-          layout="tutor"
-          renderActions={(contribution) => (
-            <ReportDraftActions
-              group={query.data}
-              contribution={contribution}
-              basePath="/tutor/reports"
-            />
-          )}
-        />
+        <>
+          <TutorReportPdfAction key={`${groupId}:${period}`} group={query.data} />
+          <ReportDetailContent
+            group={query.data}
+            layout="tutor"
+            renderActions={(contribution) => (
+              <ReportDraftActions
+                group={query.data}
+                contribution={contribution}
+                basePath="/tutor/reports"
+              />
+            )}
+          />
+        </>
       )}
     </TutorReportLayout>
   )

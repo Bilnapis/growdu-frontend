@@ -6,7 +6,7 @@ import {
 } from '@/components/ui/detail-card'
 import { Select } from '@/components/ui/select'
 import type { ReportContribution, ReportGroupDetail } from './api'
-import { dateLabel, monthLabel } from './format'
+import { dateLabel, monthLabel, publishedReportStudents } from './format'
 import {
   AttendanceSummary,
   ReportBadge,
@@ -35,16 +35,7 @@ export function ReportDetailContent({
     .join(', ')
   const sessionAndStudentCount = `${group.sessionCount} sesi · ${group.studentCount} siswa`
   const publicationCount = `${group.published}/${group.required} tentor terbit`
-  const students = [
-    ...new Map(
-      group.contributions
-        .flatMap(
-          (c) =>
-            c.published?.snapshot?.sessions.flatMap((s) => s.students) ?? [],
-        )
-        .map((student) => [student.id, student]),
-    ).values(),
-  ]
+  const students = layout === 'admin' ? publishedReportStudents(group) : []
   const notes = group.contributions.flatMap(
     (c) =>
       c.published?.notes.map((note) => ({
@@ -82,11 +73,6 @@ export function ReportDetailContent({
                 {publicationCount}
               </DetailField>
             </dl>
-            {group.published ? (
-              <div className="mt-3.5">
-                <ReportPdfButton groupId={groupId} period={period} />
-              </div>
-            ) : null}
           </DetailSection>
         </>
       ) : (
@@ -264,13 +250,11 @@ export function ReportDetailContent({
                 </Select>
               </div>
               {students.some((student) => student.id === studentId) ? (
-                <div className={layout === 'tutor' ? 'mt-3.5' : undefined}>
-                  <ReportPdfButton
-                    groupId={groupId}
-                    period={period}
-                    studentId={studentId}
-                  />
-                </div>
+                <ReportPdfButton
+                  groupId={groupId}
+                  period={period}
+                  studentId={studentId}
+                />
               ) : null}
             </Panel>
           ) : null}

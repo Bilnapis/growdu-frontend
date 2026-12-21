@@ -1,5 +1,5 @@
 import { ApiError } from '@/services/api-client'
-import type { ReportStatus } from './api'
+import type { ReportGroupDetail, ReportStatus } from './api'
 
 export const reportLabels: Record<ReportStatus, string> = {
   unfilled: 'Belum diisi',
@@ -50,3 +50,18 @@ export function reportError(error: unknown) {
 }
 
 export type ReportBasePath = '/reports' | '/tutor/reports'
+
+export function publishedReportStudents(group: ReportGroupDetail) {
+  return [
+    ...new Map(
+      group.contributions
+        .flatMap(
+          ({ published }) =>
+            published?.snapshot?.sessions.flatMap(
+              (session) => session.students,
+            ) ?? [],
+        )
+        .map((student) => [student.id, student]),
+    ).values(),
+  ]
+}
