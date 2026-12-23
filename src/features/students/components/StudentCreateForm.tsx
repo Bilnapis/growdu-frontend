@@ -12,6 +12,10 @@ import type {
   StudentRegistrationUpdateInput,
 } from '@/features/students/api/students-api'
 import {
+  studentEducationOptions,
+  studentGenderOptions,
+} from '@/features/students/data/student-options'
+import {
   useActiveParents,
   useInitialStudyGroups,
   useCreateStudentRegistration,
@@ -444,7 +448,7 @@ function StudentRegistrationDialog({
                   value={form.educationLevel}
                   error={visibleErrors.educationLevel}
                   onChange={(value) => updateField('educationLevel', value)}
-                  options={educationOptions}
+                  options={studentEducationOptions}
                   placeholder="Pilih jenjang"
                 />
                 <SelectField
@@ -462,10 +466,7 @@ function StudentRegistrationDialog({
                       updateField('gender', value)
                     }
                   }}
-                  options={[
-                    { value: 'female', label: 'Perempuan' },
-                    { value: 'male', label: 'Laki-laki' },
-                  ]}
+                  options={studentGenderOptions}
                   placeholder="Pilih jenis kelamin"
                 />
                 <SelectField
@@ -839,7 +840,7 @@ function SelectField({
   id: string
   label: string
   value: string
-  options: Array<{ value: string; label: string }>
+  options: readonly { value: string; label: string }[]
   onChange: (value: string) => void
   error?: string
   required?: boolean
@@ -947,21 +948,6 @@ function ParentSourceTabs({
     </div>
   )
 }
-
-const educationOptions = [
-  ...Array.from({ length: 6 }, (_, index) => ({
-    value: `SD Kelas ${index + 1}`,
-    label: `SD Kelas ${index + 1}`,
-  })),
-  ...Array.from({ length: 3 }, (_, index) => ({
-    value: `SMP Kelas ${index + 7}`,
-    label: `SMP Kelas ${index + 7}`,
-  })),
-  ...Array.from({ length: 3 }, (_, index) => ({
-    value: `SMA Kelas ${index + 10}`,
-    label: `SMA Kelas ${index + 10}`,
-  })),
-]
 
 function normalizePhone(value: string) {
   return `+62${value.replace(/\D/g, '').replace(/^(?:62|0+)/, '')}`

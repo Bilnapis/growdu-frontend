@@ -100,6 +100,51 @@ export const router = createBrowserRouter([
                 element: <ParentRoute />,
                 children: [
                   {
+                    path: 'parent/profile',
+                    children: [
+                      {
+                        index: true,
+                        lazy: async () => ({
+                          Component: (
+                            await import('@/features/parent-portal/ParentProfilePages')
+                          ).ParentProfilePage,
+                        }),
+                      },
+                      {
+                        path: 'edit',
+                        lazy: async () => ({
+                          Component: (
+                            await import('@/features/parent-portal/ParentProfilePages')
+                          ).ParentProfileEditPage,
+                        }),
+                      },
+                      {
+                        path: 'password',
+                        lazy: async () => ({
+                          Component: (
+                            await import('@/features/parent-portal/ParentProfilePages')
+                          ).ParentPasswordEditPage,
+                        }),
+                      },
+                      {
+                        path: 'children',
+                        lazy: async () => ({
+                          Component: (
+                            await import('@/features/parent-portal/ParentProfilePages')
+                          ).ParentChildrenPage,
+                        }),
+                      },
+                      {
+                        path: 'children/:studentId',
+                        lazy: async () => ({
+                          Component: (
+                            await import('@/features/parent-portal/ParentProfilePages')
+                          ).ParentChildEditPage,
+                        }),
+                      },
+                    ],
+                  },
+                  {
                     path: 'parent',
                     element: <ParentLayout />,
                     children: [

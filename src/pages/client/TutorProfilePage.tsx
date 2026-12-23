@@ -1,35 +1,27 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { Landmark } from 'lucide-react'
 
-import { TutorAccount } from '@/features/tutor-account/components/TutorAccount'
-import { clearAuthSession, getStoredAuthUser } from '@/lib/auth-session'
-import { clearSelectedTenant } from '@/lib/tenant-session'
-import { logout } from '@/services/auth.service'
+import { MobileAccount } from '@/features/account/components/MobileAccount'
+import { PushNotificationCard } from '@/features/notifications/PushNotificationCard'
+import { getStoredAuthUser } from '@/lib/auth-session'
 
 export function TutorProfilePage() {
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const user = getStoredAuthUser()
-  const logoutMutation = useMutation({
-    mutationFn: logout,
-    onSettled: () => {
-      clearAuthSession()
-      clearSelectedTenant()
-      queryClient.clear()
-      void navigate('/login', { replace: true })
-    },
-  })
   const displayName = user?.profileName?.trim() || user?.email || 'Tentor'
   const roleLabel = `Tentor ${user?.tenantName?.trim() || 'BimbelKit'}`
 
   return (
-    <main className="min-h-dvh bg-background pb-6 text-foreground">
-      <TutorAccount
-        name={displayName}
-        roleLabel={roleLabel}
-        isLoggingOut={logoutMutation.isPending}
-        onLogout={() => logoutMutation.mutate()}
-      />
-    </main>
+    <MobileAccount
+      name={displayName}
+      roleLabel={roleLabel}
+      dashboardPath="/tutor/dashboard"
+      profilePath="/tutor/profile"
+      secondaryAction={{
+        label: 'Ubah Data Rekening',
+        description: 'Kelola rekening untuk penggajian',
+        icon: Landmark,
+        to: '/tutor/profile/bank-account',
+      }}
+      notificationSettings={<PushNotificationCard />}
+    />
   )
 }

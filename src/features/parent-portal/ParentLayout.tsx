@@ -1,21 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { LogOut } from 'lucide-react'
-import {
-  Link,
-  Outlet,
-  matchPath,
-  useLocation,
-  useNavigate,
-} from 'react-router-dom'
+import { Link, Outlet, matchPath, useLocation } from 'react-router-dom'
+import { MobileProfileLink } from '@/components/MobileProfileLink'
 import { TutorPageHeader } from '@/components/TutorPageHeader'
-import { Button } from '@/components/ui/button'
-import { clearAuthSession, getStoredAuthUser } from '@/lib/auth-session'
-import { clearSelectedTenant } from '@/lib/tenant-session'
-import { logout } from '@/services/auth.service'
+import { getStoredAuthUser } from '@/lib/auth-session'
 import { useCurrentTenant } from '@/features/tenant-context/hooks/use-owned-tenants'
 import { useParentChildren } from './api'
 import { ParentQueryState } from './ParentShared'
-import { parentPageHeaders } from './navigation'
+import { parentPageHeaders, parentProfilePath } from './navigation'
 import { ParentFilters } from './ParentFilters'
 
 export function ParentLayout() {
@@ -40,17 +30,6 @@ export function ParentLayout() {
     .join('')
     .toLocaleUpperCase('id-ID')
   const children = useParentChildren()
-  const client = useQueryClient()
-  const navigate = useNavigate()
-  const exit = useMutation({
-    mutationFn: logout,
-    onSettled: () => {
-      clearAuthSession()
-      clearSelectedTenant()
-      client.clear()
-      void navigate('/login', { replace: true })
-    },
-  })
   return (
     <div className="mx-auto min-h-dvh w-full max-w-[390px] bg-background text-foreground">
       {pageHeader ? (
@@ -106,15 +85,10 @@ export function ParentLayout() {
                 </span>
               </span>
             </Link>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={exit.isPending}
-              onClick={() => exit.mutate()}
-            >
-              <LogOut size={16} aria-hidden="true" />
-              {exit.isPending ? 'Keluar…' : 'Keluar'}
-            </Button>
+            <MobileProfileLink
+              to={parentProfilePath}
+              label="Profil orang tua"
+            />
           </div>
         </header>
       )}

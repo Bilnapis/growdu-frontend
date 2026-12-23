@@ -1,5 +1,8 @@
 import { CalendarDays, FileText, ReceiptText } from 'lucide-react'
 
+export const parentProfilePath = '/parent/profile'
+export const parentChildrenPath = `${parentProfilePath}/children`
+
 export const parentMenus = [
   { label: 'Jadwal', icon: CalendarDays, to: '/parent/sessions' },
   { label: 'Invoice SPP', icon: ReceiptText, to: '/parent/invoices' },

@@ -1,11 +1,6 @@
-import {
-  CalendarDays,
-  FileText,
-  UserRound,
-  UsersRound,
-  Wallet,
-} from 'lucide-react'
+import { CalendarDays, FileText, UsersRound, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { MobileProfileLink } from '@/components/MobileProfileLink'
 import { NotificationBell } from '@/features/notifications/NotificationBell'
 
 import { TutorScheduleCard } from '@/features/tutor-dashboard/components/TutorScheduleCard'
@@ -59,13 +54,7 @@ export function TutorDashboardPage() {
           </div>
           <div className="flex shrink-0 items-center gap-3">
             <NotificationBell />
-            <Link
-              to="/tutor/profile"
-              className="grid h-11 w-11 place-items-center rounded-full bg-primary text-white transition-colors hover:bg-[var(--color-brand-600)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              aria-label="Profil tentor"
-            >
-              <UserRound className="h-5 w-5" aria-hidden="true" />
-            </Link>
+            <MobileProfileLink to="/tutor/profile" label="Profil tentor" />
           </div>
         </header>
 

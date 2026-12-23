@@ -7,6 +7,7 @@ import type {
   InvoiceListItem,
 } from '@/features/invoices/api/invoices-api'
 import type { SubmissionStatus } from '@/features/invoices/api/payment-submissions-api'
+import type { Student } from '@/features/students/api/students-api'
 import type {
   ReportAttendance,
   ReportRevision,
@@ -17,10 +18,10 @@ export type Page<T> = {
   meta: { page: number; limit: number; total: number; totalPages: number }
 }
 export type ParentChild = {
-  student: { id: string; name: string; studentCode: string; status: string }
-  relationship: string
+  student: Student
+  relationship: 'father' | 'mother' | 'guardian'
   isPrimary: boolean
-  accessStatus: string
+  accessStatus: Student['status']
 }
 export type ParentSession = {
   id: string
@@ -82,16 +83,22 @@ export function queryString(filters: ParentFilters) {
   return params.toString()
 }
 
+export function parentResourceKey(user = getStoredAuthUser()) {
+  return ['parent-portal', user?.id, user?.tenantId] as const
+}
+
 export function useParentResource<T>(
   path: string,
   filters: ParentFilters = {},
   enabled = true,
 ) {
   const user = getStoredAuthUser()
+  const params = queryString(filters)
+  const endpoint = path ? `/parents/me/${path}` : '/parents/me'
   return useQuery({
-    queryKey: ['parent-portal', user?.id, user?.tenantId, path, filters],
+    queryKey: [...parentResourceKey(user), path, filters],
     queryFn: ({ signal }) =>
-      apiRequest<T>(`/parents/me/${path}?${queryString(filters)}`, { signal }),
+      apiRequest<T>(params ? `${endpoint}?${params}` : endpoint, { signal }),
     enabled: enabled && user?.role === 'parent',
     refetchOnWindowFocus: true,
   })
