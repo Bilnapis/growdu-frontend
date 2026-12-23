@@ -382,8 +382,10 @@
   cursor: pointer;
   padding-block: var(--space-2);
 }
-.lr-tutor.lr-detail {
+.lr-tutor.lr-mobile-detail {
   padding: var(--space-5) var(--space-4);
+}
+.lr-mobile-detail {
   gap: var(--space-4);
   overflow-wrap: anywhere;
 }
@@ -392,27 +394,33 @@
 }
 .lr-tutor.lr-form-content .lr-columns,
 .lr-tutor.lr-form-content .lr-sidebar,
-.lr-tutor.lr-detail .lr-columns,
-.lr-tutor.lr-detail .lr-sidebar {
+.lr-mobile-detail .lr-columns,
+.lr-mobile-detail .lr-sidebar {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
-.lr-tutor.lr-detail .lr-contribution {
+.lr-mobile-detail .lr-contribution {
   @apply rounded-lg p-3.5;
 }
-.lr-tutor.lr-detail .lr-note-card {
+.lr-mobile-detail .lr-sidebar:empty {
+  display: none;
+}
+.lr-student-notes {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.lr-student-notes > header {
+  display: grid;
+  gap: var(--space-1);
+}
+.lr-mobile-detail .lr-note-card {
   @apply mb-0 rounded-lg p-3.5;
 }
-.lr-tutor.lr-detail .lr-note-card + .lr-note-card {
-  margin-top: var(--space-2);
-}
-.lr-tutor.lr-detail .lr-help {
+.lr-mobile-detail .lr-help {
   margin-block: 0;
 }
-.lr-tutor.lr-detail .lr-contribution .lr-help {
-  margin-top: var(--space-3);
-}
-.lr-tutor.lr-detail .lr-row > div {
+.lr-mobile-detail .lr-row > div {
   min-width: 0;
   max-width: 100%;
 }

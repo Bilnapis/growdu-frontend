@@ -54,7 +54,13 @@ export function ReportLoading() {
     </div>
   )
 }
-export function AttendanceSummary({ value }: { value: ReportAttendance }) {
+export function AttendanceSummary({
+  value,
+  showRecordDetails = true,
+}: {
+  value: ReportAttendance
+  showRecordDetails?: boolean
+}) {
   return (
     <div className="lr-attendance">
       <div className="lr-row">
@@ -85,11 +91,15 @@ export function AttendanceSummary({ value }: { value: ReportAttendance }) {
           </div>
         ))}
       </div>
-      <p>
-        {value.present} kehadiran dari {value.recorded} presensi tercatat.
-      </p>
-      {value.pending ? (
-        <p role="status">{value.pending} presensi siswa belum dicatat.</p>
+      {showRecordDetails ? (
+        <>
+          <p>
+            {value.present} kehadiran dari {value.recorded} presensi tercatat.
+          </p>
+          {value.pending ? (
+            <p role="status">{value.pending} presensi siswa belum dicatat.</p>
+          ) : null}
+        </>
       ) : null}
     </div>
   )

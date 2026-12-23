@@ -1,7 +1,18 @@
+import { UserRound, UsersRound } from 'lucide-react'
+import { DetailField, DetailSection } from '@/components/ui/detail-card'
 import { getParentReportPeriod } from './parent-format'
 import { useParentFilters } from './use-parent-filters'
-import { Link, useParams } from 'react-router-dom'
-import { periodLabel, timeLabel } from '@/features/invoices/invoice-format'
+import { useParams } from 'react-router-dom'
+import { billingToday, periodLabel } from '@/features/invoices/invoice-format'
+import { monthLabel } from '@/features/learning-reports/format'
+import {
+  ReportContributionCard,
+  ReportDetailSummary,
+  ReportPublishedFields,
+  ReportStudentNotes,
+} from '@/features/learning-reports/ReportDetailSections'
+import { ReportListCard } from '@/features/learning-reports/ReportListCard'
+import { AttendanceSummary } from '@/features/learning-reports/ReportShared'
 import {
   useParentResource,
   type Page,
@@ -9,15 +20,15 @@ import {
   type ParentReportDetail,
 } from './api'
 import {
-  ParentDownload,
+  ParentPdfPreviewButton,
   ParentPagination,
-  ParentPanel,
   ParentQueryState,
 } from './ParentShared'
 
 export function ParentReportsPage() {
   const { params, page } = useParentFilters()
   const period = getParentReportPeriod(params.get('period'))
+  const listSearch = params.toString()
   const query = useParentResource<Page<ParentReport>>('reports', {
     period,
     studentId: params.get('studentId') ?? '',
@@ -25,51 +36,43 @@ export function ParentReportsPage() {
     limit: 20,
   })
   return (
-    <>
-      <p className="text-sm text-muted-foreground">
-        Laporan muncul setelah tentor menerbitkannya. Setiap laporan hanya
-        memuat presensi dan catatan individual anak terkait.
-      </p>
-      <ParentQueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-        empty={query.data?.data.length === 0}
-      >
-        <div className="space-y-3">
-          {query.data?.data.map((r) => (
-            <ParentPanel key={`${r.studentId}-${r.groupId}`}>
-              <p className="text-xs font-bold text-primary-text">
-                {r.studentName}
-              </p>
-              <Link
-                to={`/parent/reports/${r.studentId}/${r.groupId}?period=${r.period}`}
-                className="mt-2 block font-bold hover:underline"
-              >
-                {r.groupName}
-              </Link>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {periodLabel(r.period)}
-              </p>
-              <p className="mt-3 text-xs font-semibold">
-                {r.status === 'published'
-                  ? 'Terbit lengkap'
-                  : 'Terbit sebagian'}{' '}
-                · {r.published}/{r.required} tentor
-              </p>
-            </ParentPanel>
-          ))}
-        </div>
-        <ParentPagination page={query.data} />
-      </ParentQueryState>
-    </>
+    <ParentQueryState
+      pending={query.isPending}
+      error={query.error}
+      retry={() => void query.refetch()}
+      empty={query.data?.data.length === 0}
+    >
+      <div className="grid gap-[18px]">
+        {query.data?.data.map((report) => (
+          <ReportListCard
+            key={`${report.studentId}-${report.groupId}-${report.period}`}
+            title={report.groupName}
+            period={report.period}
+            status={report.status}
+            fields={[
+              { icon: UserRound, label: 'Anak', value: report.studentName },
+              {
+                icon: UsersRound,
+                label: 'Progres penerbitan',
+                value: `${report.published}/${report.required} tentor`,
+              },
+            ]}
+            to={`/parent/reports/${report.studentId}/${report.groupId}?period=${report.period}`}
+            state={listSearch ? `?${listSearch}` : ''}
+            detailLabel={`${report.groupName}, ${report.studentName}, ${periodLabel(report.period)}`}
+          />
+        ))}
+      </div>
+      <ParentPagination page={query.data} />
+    </ParentQueryState>
   )
 }
 
 export function ParentReportDetailPage() {
   const { studentId = '', groupId = '' } = useParams()
   const { params } = useParentFilters()
-  const period = getParentReportPeriod(params.get('period'))
+  const period =
+    getParentReportPeriod(params.get('period')) ?? billingToday().slice(0, 7)
   const path = `students/${encodeURIComponent(studentId)}/reports/${encodeURIComponent(groupId)}`
   const query = useParentResource<ParentReportDetail>(
     path,
@@ -78,97 +81,87 @@ export function ParentReportDetailPage() {
   )
   const report = query.data
   return (
-    <>
-      <ParentQueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
+    <ParentQueryState
+      pending={query.isPending}
+      error={query.error}
+      retry={() => void query.refetch()}
+    >
+      {report ? (
+        <ParentReportDetailContent
+          report={report}
+          pdfPath={`/parents/me/${path}/pdf?period=${period}`}
+        />
+      ) : null}
+    </ParentQueryState>
+  )
+}
+
+function ParentReportDetailContent({
+  report,
+  pdfPath,
+}: {
+  report: ParentReportDetail
+  pdfPath: string
+}) {
+  const tutorNames = report.contributions
+    .map(({ published }) => published.snapshot?.tutorName)
+    .filter(Boolean)
+    .join(', ')
+
+  return (
+    <div className="learning-reports lr-mobile-detail">
+      <ParentPdfPreviewButton
+        key={pdfPath}
+        path={pdfPath}
+        title={`Laporan ${report.studentName} · ${monthLabel(report.period)}`}
+      />
+      <ReportDetailSummary name={report.groupName} status={report.status} />
+      <DetailSection title="Informasi Laporan Kelompok">
+        <dl className="grid gap-y-4">
+          <DetailField label="Periode laporan">
+            {monthLabel(report.period)}
+          </DetailField>
+          <DetailField label="Anak">{report.studentName}</DetailField>
+          <DetailField label="Tentor">
+            {tutorNames || 'Belum ada tentor'}
+          </DetailField>
+          <DetailField label="Progres penerbitan">
+            {report.published}/{report.required} tentor terbit
+          </DetailField>
+        </dl>
+      </DetailSection>
+      <DetailSection
+        title="Laporan Perkembangan per Tentor"
+        description="Materi, capaian, dan tindak lanjut yang diisi oleh masing-masing tentor."
       >
-        {report ? (
-          <>
-            <ParentPanel>
-              <h2 className="text-lg font-bold">{report.studentName}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {report.groupName} · {periodLabel(report.period)}
-              </p>
-              <p className="my-3 text-sm font-semibold">
-                {report.status === 'published'
-                  ? 'Terbit lengkap'
-                  : 'Terbit sebagian'}{' '}
-                · {report.published}/{report.required} tentor
-              </p>
-              <ParentDownload
-                path={`/parents/me/${path}/pdf?period=${period}`}
-                filename={`laporan-${report.studentName}-${period}.pdf`}
+        <div className="lr-contributions">
+          {report.contributions.map(({ tutorId, published, attendance }) => (
+            <ReportContributionCard
+              key={tutorId}
+              tutorName={published.snapshot?.tutorName ?? 'Tentor'}
+              subject={published.snapshot?.subject}
+              sessions={attendance.sessions}
+              status="published"
+            >
+              <ReportPublishedFields content={published.content} />
+              <ReportStudentNotes
+                notes={published.notes.map((note) => ({
+                  ...note,
+                  studentName: report.studentName,
+                }))}
               />
-            </ParentPanel>
-            {report.contributions.map(({ tutorId, published, attendance }) => (
-              <ParentPanel key={tutorId} title={published.snapshot?.tutorName}>
-                <p className="mb-4 text-xs text-muted-foreground">
-                  {published.snapshot?.subject} · Versi {published.number}
-                  {published.publishedAt
-                    ? ` · Terbit ${timeLabel(published.publishedAt)}`
-                    : ''}
-                </p>
-                <dl className="space-y-4">
-                  {[
-                    ['Materi pembelajaran', published.content.material],
-                    [
-                      'Perkembangan dan penguasaan konsep',
-                      published.content.progress,
-                    ],
-                    [
-                      'Peningkatan dan tindak lanjut',
-                      published.content.followUp,
-                    ],
-                    ['Catatan untuk orang tua', published.content.parentNote],
-                  ].map(([label, value]) =>
-                    value ? (
-                      <div key={label}>
-                        <dt className="text-sm font-bold">{label}</dt>
-                        <dd className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">
-                          {value}
-                        </dd>
-                      </div>
-                    ) : null,
-                  )}
-                </dl>
-                {published.notes.map((note) => (
-                  <div
-                    key={note.studentId}
-                    className="mt-4 rounded-lg bg-muted p-3"
-                  >
-                    <h3 className="text-sm font-bold">Catatan khusus anak</h3>
-                    <p className="mt-1 whitespace-pre-wrap break-words text-sm">
-                      {note.note}
-                    </p>
-                  </div>
-                ))}
-                <div className="mt-5 border-t pt-4">
-                  <h3 className="text-sm font-bold">
-                    Presensi · {attendance.sessions} pertemuan
-                  </h3>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Hadir {attendance.present} · Izin {attendance.excused} ·
-                    Sakit {attendance.sick} · Alpa {attendance.absent}
-                  </p>
-                  <p className="mt-1 text-sm font-semibold">
-                    Kehadiran:{' '}
-                    {attendance.percentage === null
-                      ? 'Belum tersedia'
-                      : `${attendance.percentage}%`}
-                  </p>
-                  {attendance.pending ? (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {attendance.pending} presensi belum dicatat.
-                    </p>
-                  ) : null}
-                </div>
-              </ParentPanel>
-            ))}
-          </>
-        ) : null}
-      </ParentQueryState>
-    </>
+            </ReportContributionCard>
+          ))}
+        </div>
+      </DetailSection>
+      {report.contributions.map(({ tutorId, published, attendance }) => (
+        <DetailSection
+          key={tutorId}
+          title={`Presensi · Tentor ${published.snapshot?.tutorName ?? 'Tentor'}`}
+        >
+          <AttendanceSummary value={attendance} showRecordDetails={false} />
+        </DetailSection>
+      ))}
+    </div>
   )
 }

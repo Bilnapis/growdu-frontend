@@ -15,7 +15,7 @@ export function TutorReportDetailPage() {
   return (
     <TutorReportLayout
       title="Detail Laporan Kelompok"
-      className="lr-detail"
+      className="lr-mobile-detail"
       backTo={'/tutor/reports?period=' + period}
     >
       {query.isPending ? (
@@ -24,7 +24,10 @@ export function TutorReportDetailPage() {
         <ReportError error={query.error} retry={() => void query.refetch()} />
       ) : (
         <>
-          <TutorReportPdfAction key={`${groupId}:${period}`} group={query.data} />
+          <TutorReportPdfAction
+            key={`${groupId}:${period}`}
+            group={query.data}
+          />
           <ReportDetailContent
             group={query.data}
             layout="tutor"

@@ -20,7 +20,7 @@ export function TutorReportLayout({
 }) {
   return (
     <main className="min-h-dvh bg-background">
-      <div className="mx-auto w-full max-w-[390px]">
+      <div className="mx-auto w-full max-w-[var(--width-tutor-report)]">
         <TutorPageHeader
           title={title}
           backLabel={backLabel}

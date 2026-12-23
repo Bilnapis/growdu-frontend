@@ -61,6 +61,7 @@ function TutorReportPdfDialog({
   return (
     <Dialog
       title="Unduh PDF laporan"
+      className="w-full max-w-[var(--width-tutor-report)]"
       initialFocusSelector="[data-report-pdf-student]"
       isPending={preview.isPending}
       onDismiss={onClose}

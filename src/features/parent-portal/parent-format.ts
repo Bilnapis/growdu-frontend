@@ -1,4 +1,3 @@
-import { billingToday } from '@/features/invoices/invoice-format'
 import { ApiError } from '@/services/api-client'
 
 export function parentError(error: unknown) {
@@ -13,7 +12,5 @@ export function parentError(error: unknown) {
 }
 
 export function getParentReportPeriod(value: string | null) {
-  return value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
-    ? value
-    : billingToday().slice(0, 7)
+  return value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? value : undefined
 }

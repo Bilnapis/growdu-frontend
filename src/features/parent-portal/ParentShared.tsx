@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { Download } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { usePdfPreview } from '@/hooks/use-pdf-preview'
 import { apiRequest } from '@/services/api-client'
 import { parentError } from './parent-format'
 import type { Page } from './api'
@@ -85,38 +86,36 @@ export function ParentPagination({
   )
 }
 
-export function ParentDownload({
+export function ParentPdfPreviewButton({
   path,
-  filename,
-  children = 'Unduh PDF',
+  title,
 }: {
   path: string
-  filename: string
-  children?: ReactNode
+  title: string
 }) {
-  const download = useMutation({
-    mutationFn: async () => {
-      const blob = await apiRequest<Blob>(path, { responseType: 'blob' })
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = filename
-      anchor.click()
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-    },
+  const preview = usePdfPreview({
+    load: () => apiRequest<Blob>(path, { responseType: 'blob' }),
+    title,
+    errorMessage: parentError,
   })
   return (
-    <div>
+    <div className="flex flex-col items-end gap-2">
       <Button
+        type="button"
         variant="outline"
-        disabled={download.isPending}
-        onClick={() => download.mutate()}
+        size="sm"
+        disabled={preview.isPending}
+        onClick={preview.open}
+        aria-label={
+          preview.isPending ? undefined : 'Unduh PDF (pratinjau di tab baru)'
+        }
       >
-        {download.isPending ? 'Menyiapkan…' : children}
+        <Download size={15} aria-hidden="true" />
+        {preview.isPending ? 'Menyiapkan PDF...' : 'Unduh PDF'}
       </Button>
-      {download.error ? (
+      {preview.error ? (
         <p className="mt-2 text-sm text-destructive" role="alert">
-          {parentError(download.error)}
+          {preview.error}
         </p>
       ) : null}
     </div>

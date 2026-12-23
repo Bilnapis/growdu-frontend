@@ -20,6 +20,10 @@ import { ParentFilters } from './ParentFilters'
 
 export function ParentLayout() {
   const location = useLocation()
+  const reportListSearch =
+    typeof location.state === 'string' && location.state.startsWith('?')
+      ? location.state
+      : ''
   const pageHeader = parentPageHeaders.find(({ path }) =>
     matchPath(path, location.pathname),
   )
@@ -61,7 +65,7 @@ export function ParentLayout() {
               }
               backTo={
                 pageHeader.backTo === '/parent/reports'
-                  ? `${pageHeader.backTo}${location.search}`
+                  ? `${pageHeader.backTo}${reportListSearch}`
                   : pageHeader.backTo
               }
               backLabel={

@@ -69,11 +69,11 @@ function FilterDialog({
   const [to, setTo] = useState(params.get('to') ?? '')
   const [period, setPeriod] = useState(
     kind === 'reports'
-      ? getParentReportPeriod(params.get('period'))
+      ? (getParentReportPeriod(params.get('period')) ?? '')
       : (params.get('period') ?? ''),
   )
   const [status, setStatus] = useState(params.get('status') ?? '')
-  const showAllPeriods = kind === 'invoices' && !period
+  const showAllPeriods = !period
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -190,7 +190,6 @@ function FilterDialog({
                         'text-transparent focus:text-foreground',
                     )}
                     type="month"
-                    required={kind === 'reports'}
                     value={period}
                     aria-describedby={
                       showAllPeriods ? 'parent-filter-period-empty' : undefined
@@ -237,7 +236,7 @@ function FilterDialog({
               setStudentId('')
               setFrom(billingToday())
               setTo('')
-              setPeriod(kind === 'reports' ? billingToday().slice(0, 7) : '')
+              setPeriod('')
               setStatus('')
             }}
           >

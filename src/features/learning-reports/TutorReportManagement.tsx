@@ -1,7 +1,6 @@
 import { CalendarDays, FileText, UsersRound } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { TutorPageHeader } from '@/components/TutorPageHeader'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { DebouncedSearchInput } from '@/components/ui/debounced-search-input'
 import { Input } from '@/components/ui/input'
@@ -11,7 +10,8 @@ import { TablePagination } from '@/components/ui/table-pagination'
 import type { ReportGroup } from './api'
 import { isReportStatus, monthLabel, validPeriod } from './format'
 import { useReportGroups } from './hooks'
-import { ReportBadge, ReportError } from './ReportShared'
+import { ReportListCard } from './ReportListCard'
+import { ReportError } from './ReportShared'
 
 export function TutorReportManagement() {
   const [params, setParams] = useSearchParams()
@@ -157,51 +157,20 @@ export function TutorReportManagement() {
 
 function TutorReportCard({ group }: { group: ReportGroup }) {
   return (
-    <article className="min-w-0 rounded-xl bg-card p-3.5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 basis-36">
-          <h2 className="break-words text-sm font-bold">{group.name}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {monthLabel(group.period)}
-          </p>
-        </div>
-        <ReportBadge status={group.status} />
-      </div>
-      <div className="my-3.5 border-t" />
-      <div className="grid gap-3 text-xs">
-        <div className="flex gap-2">
-          <CalendarDays
-            className="mt-0.5 h-[18px] w-[18px] shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <div className="min-w-0">
-            <p className="text-[10px] text-muted-foreground">
-              Jumlah sesi dan siswa
-            </p>
-            <p className="break-words text-xs font-semibold">
-              {group.sessionCount} pertemuan · {group.studentCount} siswa
-            </p>
-          </div>
-        </div>
-        <div className="flex items-start gap-2">
-          <UsersRound
-            className="mt-0.5 h-[18px] w-[18px] shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <div className="min-w-0">
-            <p className="text-[10px] text-muted-foreground">Tentor</p>
-            <p className="break-words font-semibold">{group.tutorNames}</p>
-          </div>
-        </div>
-      </div>
-      <Button asChild size="sm" className="mt-4 w-full">
-        <Link
-          to={'/tutor/reports/' + group.id + '?period=' + group.period}
-          aria-label={'Lihat laporan ' + group.name}
-        >
-          Lihat detail laporan
-        </Link>
-      </Button>
-    </article>
+    <ReportListCard
+      title={group.name}
+      period={group.period}
+      status={group.status}
+      fields={[
+        {
+          icon: CalendarDays,
+          label: 'Jumlah sesi dan siswa',
+          value: `${group.sessionCount} pertemuan · ${group.studentCount} siswa`,
+        },
+        { icon: UsersRound, label: 'Tentor', value: group.tutorNames },
+      ]}
+      to={'/tutor/reports/' + group.id + '?period=' + group.period}
+      detailLabel={group.name}
+    />
   )
 }

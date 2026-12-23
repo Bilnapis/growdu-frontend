@@ -1,12 +1,14 @@
 import { useState, type ReactNode } from 'react'
-import {
-  DetailCard,
-  DetailField,
-  DetailSection,
-} from '@/components/ui/detail-card'
+import { DetailField, DetailSection } from '@/components/ui/detail-card'
 import { Select } from '@/components/ui/select'
 import type { ReportContribution, ReportGroupDetail } from './api'
 import { dateLabel, monthLabel, publishedReportStudents } from './format'
+import {
+  ReportContributionCard,
+  ReportDetailSummary,
+  ReportPublishedFields,
+  ReportStudentNotes,
+} from './ReportDetailSections'
 import {
   AttendanceSummary,
   ReportBadge,
@@ -36,28 +38,23 @@ export function ReportDetailContent({
   const sessionAndStudentCount = `${group.sessionCount} sesi · ${group.studentCount} siswa`
   const publicationCount = `${group.published}/${group.required} tentor terbit`
   const students = layout === 'admin' ? publishedReportStudents(group) : []
-  const notes = group.contributions.flatMap(
-    (c) =>
-      c.published?.notes.map((note) => ({
-        ...note,
-        tutorId: c.tutorId,
-        tutorName: c.published?.snapshot?.tutorName ?? c.tutorName,
-        studentName:
-          c.published?.snapshot?.sessions
-            .flatMap((s) => s.students)
-            .find((s) => s.id === note.studentId)?.name ?? 'Siswa',
-      })) ?? [],
-  )
+  const adminNotes =
+    layout === 'admin'
+      ? group.contributions.flatMap((contribution) =>
+          publishedStudentNotes(contribution).map((note) => ({
+            ...note,
+            tutorId: contribution.tutorId,
+            tutorName:
+              contribution.published?.snapshot?.tutorName ??
+              contribution.tutorName,
+          })),
+        )
+      : []
   return (
     <>
       {layout === 'tutor' ? (
         <>
-          <DetailCard className="lr-detail-summary flex flex-wrap items-center justify-between gap-2">
-            <h2 className="min-w-0 text-base font-bold tracking-tight">
-              {group.name}
-            </h2>
-            <ReportBadge status={group.status} />
-          </DetailCard>
+          <ReportDetailSummary name={group.name} status={group.status} />
           <DetailSection title="Informasi Laporan Kelompok">
             <dl className="grid gap-y-4">
               <DetailField label="Periode laporan">
@@ -107,29 +104,25 @@ export function ReportDetailContent({
         >
           <div className="lr-contributions">
             {group.contributions.map((contribution) => (
-              <article className="lr-contribution" key={contribution.tutorId}>
-                <div className="lr-row">
-                  <div>
-                    <h3>
-                      {contribution.published?.snapshot?.tutorName ??
-                        contribution.tutorName}
-                    </h3>
-                    <p>
-                      {contribution.published?.snapshot?.subject ??
-                        contribution.live?.subject}{' '}
-                      · {contribution.attendance.sessions} pertemuan
-                    </p>
-                  </div>
-                  <ReportBadge
-                    status={
-                      contribution.published
-                        ? 'published'
-                        : contribution.draft
-                          ? 'draft'
-                          : 'unfilled'
-                    }
-                  />
-                </div>
+              <ReportContributionCard
+                key={contribution.tutorId}
+                tutorName={
+                  contribution.published?.snapshot?.tutorName ??
+                  contribution.tutorName
+                }
+                subject={
+                  contribution.published?.snapshot?.subject ??
+                  contribution.live?.subject
+                }
+                sessions={contribution.attendance.sessions}
+                status={
+                  contribution.published
+                    ? 'published'
+                    : contribution.draft
+                      ? 'draft'
+                      : 'unfilled'
+                }
+              >
                 {contribution.revising ? (
                   <p className="lr-notice">
                     Revisi berlangsung. Versi terbit sebelumnya tetap tersedia.
@@ -143,43 +136,27 @@ export function ReportDetailContent({
                 ) : null}
                 {contribution.published ? (
                   <>
-                    <p className="lr-help">
-                      Versi {contribution.published.number} · Diterbitkan{' '}
-                      {contribution.published.publishedAt
-                        ? dateLabel(contribution.published.publishedAt)
-                        : ''}
-                    </p>
-                    {(
-                      [
-                        [
-                          'Materi pembelajaran',
-                          contribution.published.content.material,
-                        ],
-                        [
-                          'Perkembangan & penguasaan konsep',
-                          contribution.published.content.progress,
-                        ],
-                        [
-                          'Hal yang perlu ditingkatkan & tindak lanjut',
-                          contribution.published.content.followUp,
-                        ],
-                        [
-                          'Catatan untuk orang tua',
-                          contribution.published.content.parentNote,
-                        ],
-                      ] as const
-                    )
-                      .filter(([, value]) => value)
-                      .map(([label, value]) => (
-                        <div className="lr-readonly-field" key={label}>
-                          <h4>{label}</h4>
-                          <p>{value}</p>
-                        </div>
-                      ))}
+                    {layout === 'admin' ? (
+                      <p className="lr-help">
+                        Versi {contribution.published.number} · Diterbitkan{' '}
+                        {contribution.published.publishedAt
+                          ? dateLabel(contribution.published.publishedAt)
+                          : ''}
+                      </p>
+                    ) : null}
+                    <ReportPublishedFields
+                      content={contribution.published.content}
+                    />
+                    {layout === 'tutor' ? (
+                      <ReportStudentNotes
+                        notes={publishedStudentNotes(contribution)}
+                        description="Catatan hanya disertakan pada PDF siswa yang bersangkutan."
+                      />
+                    ) : null}
                   </>
                 ) : null}
                 {renderActions(contribution)}
-                {contribution.history.length ? (
+                {layout === 'admin' && contribution.history.length ? (
                   <details className="lr-history">
                     <summary>
                       Riwayat laporan ({contribution.history.length} versi)
@@ -199,7 +176,7 @@ export function ReportDetailContent({
                       ))}
                   </details>
                 ) : null}
-              </article>
+              </ReportContributionCard>
             ))}
           </div>
           {!group.contributions.length ? (
@@ -207,27 +184,29 @@ export function ReportDetailContent({
           ) : null}
         </Panel>
         <aside className="lr-sidebar">
-          <Panel
-            title="Catatan per siswa"
-            description="Catatan hanya disertakan pada PDF siswa yang bersangkutan."
-          >
-            {notes.length ? (
-              notes.map((note) => (
-                <article
-                  className="lr-note-card"
-                  key={note.tutorId + note.studentId}
-                >
-                  <h3>{note.studentName}</h3>
-                  <p>{note.note}</p>
-                  <small>Oleh {note.tutorName}</small>
-                </article>
-              ))
-            ) : (
-              <p className="lr-help">
-                Belum ada catatan khusus yang diterbitkan.
-              </p>
-            )}
-          </Panel>
+          {layout === 'admin' ? (
+            <Panel
+              title="Catatan per siswa"
+              description="Catatan hanya disertakan pada PDF siswa yang bersangkutan."
+            >
+              {adminNotes.length ? (
+                adminNotes.map((note) => (
+                  <article
+                    className="lr-note-card"
+                    key={note.tutorId + note.studentId}
+                  >
+                    <h3>{note.studentName}</h3>
+                    <p>{note.note}</p>
+                    <small>Oleh {note.tutorName}</small>
+                  </article>
+                ))
+              ) : (
+                <p className="lr-help">
+                  Belum ada catatan khusus yang diterbitkan.
+                </p>
+              )}
+            </Panel>
+          ) : null}
           {students.length ? (
             <Panel
               title="PDF per siswa"
@@ -263,7 +242,7 @@ export function ReportDetailContent({
             .map((c) => (
               <Panel
                 key={c.tutorId}
-                title={'Presensi · ' + c.tutorName}
+                title={'Presensi · Tentor' + c.tutorName}
                 description="Data sesi saat ini. PDF menggunakan presensi saat laporan diterbitkan."
               >
                 <AttendanceSummary value={c.attendance} />
@@ -272,5 +251,20 @@ export function ReportDetailContent({
         </aside>
       </div>
     </>
+  )
+}
+
+function publishedStudentNotes({ published }: ReportContribution) {
+  const students = published?.snapshot?.sessions.flatMap(
+    (session) => session.students,
+  )
+
+  return (
+    published?.notes.map((note) => ({
+      ...note,
+      studentName:
+        students?.find((student) => student.id === note.studentId)?.name ??
+        'Siswa',
+    })) ?? []
   )
 }
