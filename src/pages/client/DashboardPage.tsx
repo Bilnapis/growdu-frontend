@@ -7,6 +7,7 @@ import { DashboardAnnouncements } from '@/features/announcements/components/Dash
 import { todayInJakarta } from '@/features/class-sessions/api'
 import { DashboardMetrics } from '@/features/dashboard/components/DashboardMetrics'
 import { DashboardQueryFeedback } from '@/features/dashboard/components/DashboardQueryFeedback'
+import { DashboardRevenue } from '@/features/dashboard/components/DashboardRevenue'
 import { DashboardSchedule } from '@/features/dashboard/components/DashboardSchedule'
 import { useDashboardMetrics } from '@/features/dashboard/hooks/use-dashboard-data'
 import {
@@ -76,25 +77,26 @@ export function DashboardPage() {
           {
             label: 'Invoice Belum Dibayar',
             value: invoices.isSuccess
-              ? rupiah(invoices.data.unpaidAmount)
+              ? rupiah(invoices.data.unpaidAmount + invoices.data.overdueAmount)
               : '—',
             tone: 'text-[var(--color-warning)]',
-          },
-          {
-            label: 'Terlambat',
-            value: invoices.isSuccess
-              ? rupiah(invoices.data.overdueAmount)
-              : '—',
-            tone: 'text-[var(--color-danger)]',
           },
         ]
       : []),
     ...(access.payroll
       ? [
           {
-            label: 'Gaji Dibayar',
+            label: 'Gaji Lunas',
             value: payroll.isSuccess ? rupiah(payroll.data.paidAmount) : '—',
-            tone: 'text-[var(--color-primary-darker)]',
+            tone: 'text-[var(--color-success)]',
+          },
+          {
+            label: 'Gaji Belum Dibayar',
+            value:
+              payroll.isSuccess && Number(payroll.data.unpaidAmount) > 0
+                ? rupiah(payroll.data.unpaidAmount)
+                : '—',
+            tone: 'text-[var(--color-warning)]',
           },
         ]
       : []),
@@ -161,6 +163,7 @@ export function DashboardPage() {
         hideWhenEmpty
       />
       <DashboardMetrics data={data} />
+      {access.invoices && <DashboardRevenue year={month.slice(0, 4)} />}
 
       <div className="mt-[22px] grid grid-cols-1 gap-[18px] lg:grid-cols-[minmax(0,1.75fr)_minmax(18rem,1fr)]">
         <div className="grid min-w-0 grid-cols-1 content-start gap-[18px]">
@@ -171,6 +174,9 @@ export function DashboardPage() {
             <h2 id="priority-title" className="text-lg font-bold leading-[1.3]">
               Prioritas Operasional
             </h2>
+            <p className="mt-1 hidden text-[13px] leading-[18px] text-muted-foreground lg:block">
+              Hal yang perlu ditindaklanjuti hari ini
+            </p>
             <div className="mt-3.5 grid gap-3">
               {alerts.map(({ title, description, tone }) => (
                 <article
@@ -221,9 +227,8 @@ export function DashboardPage() {
             <h2 id="finance-title" className="text-lg font-bold leading-[1.3]">
               Ringkasan Keuangan
             </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Status invoice periode terpilih saat ini; gaji berdasarkan bulan
-              pembayaran.
+            <p className="mt-1 text-[13px] leading-[18px] text-muted-foreground">
+              Status pembayaran invoice dan gaji tentor
             </p>
             <dl className="mt-3.5 grid gap-3.5">
               {financeItems.map(({ label, value, tone }) => (

@@ -13,6 +13,11 @@ export type MonthlyInvoiceSummary = InvoiceSummary & {
   receivedAmount: number
 }
 
+export type YearlyRevenue = {
+  year: number
+  months: { month: number; receivedAmount: number | null }[]
+}
+
 export type MonthlyCountResource = 'students' | 'tutors' | 'study-groups'
 
 export function getMonthlyCount(
@@ -29,6 +34,13 @@ export function getMonthlyCount(
 export function getMonthlyInvoiceSummary(month: string, signal?: AbortSignal) {
   return apiRequest<MonthlyInvoiceSummary>('/invoices/monthly-summary', {
     params: { month },
+    signal,
+  })
+}
+
+export function getYearlyRevenue(year: string, signal?: AbortSignal) {
+  return apiRequest<YearlyRevenue>('/invoices/yearly-revenue', {
+    params: { year },
     signal,
   })
 }

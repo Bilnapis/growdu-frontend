@@ -1,0 +1,17 @@
+.dashboard-revenue {
+  container: dashboard-revenue / inline-size;
+}
+
+.dashboard-revenue__month-short {
+  display: none;
+}
+
+@container dashboard-revenue (width < 900px) {
+  .dashboard-revenue__month-long {
+    display: none;
+  }
+
+  .dashboard-revenue__month-short {
+    display: inline;
+  }
+}

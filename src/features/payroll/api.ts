@@ -97,6 +97,7 @@ export type PayrollDetail = PayrollRow & {
 export type PayrollSummary = {
   total: number
   totalAmount: string
+  unpaidAmount: string
   paid: number
   unpaid: number
   overdue: number

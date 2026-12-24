@@ -10,6 +10,7 @@ import { getStoredSelectedTenantId } from '@/lib/tenant-session'
 import {
   getMonthlyCount,
   getMonthlyInvoiceSummary,
+  getYearlyRevenue,
   type MonthlyCountResource,
 } from '../api/dashboard-api'
 import {
@@ -41,6 +42,14 @@ function useMonthlyInvoices(month: string, enabled: boolean) {
     queryKey: ['invoices', dashboardTenantId(), 'summary', 'monthly', month],
     queryFn: ({ signal }) => getMonthlyInvoiceSummary(month, signal),
     enabled,
+    refetchInterval: 60_000,
+  })
+}
+
+export function useDashboardRevenue(year: string) {
+  return useQuery({
+    queryKey: ['invoices', dashboardTenantId(), 'revenue', 'yearly', year],
+    queryFn: ({ signal }) => getYearlyRevenue(year, signal),
     refetchInterval: 60_000,
   })
 }
