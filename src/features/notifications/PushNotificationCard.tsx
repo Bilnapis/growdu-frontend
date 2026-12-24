@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Bell } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { getStoredAuthUser } from '@/lib/auth-session'
@@ -14,11 +15,13 @@ import {
   disablePush,
   enablePush,
   getPushBinding,
+  getParentPushPreference,
+  saveParentPushPreference,
   supportsPush,
   supportsPushWorker,
 } from './push-device'
 
-export function PushNotificationCard() {
+export function PushNotificationCard({ setup = false }: { setup?: boolean }) {
   const config = usePushConfig()
   const pwa = usePwa()
   const [registration, setRegistration] =
@@ -58,14 +61,19 @@ export function PushNotificationCard() {
     }
   }, [])
   const enable = useMutation({
-    mutationFn: (permission: Promise<NotificationPermission>) => {
+    mutationFn: async (permission: Promise<NotificationPermission>) => {
       if (!config.data?.publicKey || !registration)
-        return Promise.reject(
-          new Error(
-            'Persiapan aplikasi belum selesai. Muat ulang saat online.',
-          ),
+        throw new Error(
+          'Persiapan aplikasi belum selesai. Muat ulang saat online.',
         )
-      return enablePush(config.data.publicKey, registration, permission)
+      const user = getStoredAuthUser()
+      const id = await enablePush(
+        config.data.publicKey,
+        registration,
+        permission,
+      )
+      saveParentPushPreference(user, true)
+      return id
     },
     onSettled: () => {
       setPermission(supportsPush() ? Notification.permission : null)
@@ -73,7 +81,11 @@ export function PushNotificationCard() {
     },
   })
   const disable = useMutation({
-    mutationFn: disablePush,
+    mutationFn: async () => {
+      const user = getStoredAuthUser()
+      await disablePush()
+      saveParentPushPreference(user, false)
+    },
     onSettled: () => {
       return device.refetch()
     },
@@ -136,6 +148,45 @@ export function PushNotificationCard() {
         !registration ||
         config.isError))
   const error = enable.error ?? disable.error ?? test.error
+  if (setup) {
+    if (
+      active ||
+      !config.data?.pushEnabled ||
+      device.isPending ||
+      getParentPushPreference() === 'disabled' ||
+      !pwa.online
+    )
+      return null
+    if (needsInstall)
+      return (
+        <Link
+          to="/parent/profile"
+          className="text-sm font-semibold text-primary-text underline"
+        >
+          Cara mengaktifkan notifikasi di iPhone atau iPad
+        </Link>
+      )
+    if (!registration || permission === 'denied' || device.isError) return null
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3.5">
+        <p className="text-sm">
+          Terima pengingat kelas, SPP, dan laporan belajar.
+        </p>
+        <Button
+          size="sm"
+          disabled={busy}
+          onClick={() => enable.mutate(Notification.requestPermission())}
+        >
+          {enable.isPending ? 'Mengaktifkan…' : 'Izinkan notifikasi'}
+        </Button>
+        {error ? (
+          <p role="alert" className="text-xs text-danger">
+            Push belum aktif. Silakan coba lagi.
+          </p>
+        ) : null}
+      </div>
+    )
+  }
   return (
     <section aria-labelledby="push-enabled-label">
       <div

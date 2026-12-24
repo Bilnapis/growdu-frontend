@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getStoredAuthUser } from '@/lib/auth-session'
 import { apiRequest } from '@/services/api-client'
 
-export type TutorNotification = {
+export type NotificationItem = {
   id: string
   type: string
   title: string
@@ -10,11 +10,11 @@ export type TutorNotification = {
   createdAt: string
   readAt: string | null
 }
-export type NotificationDetail = TutorNotification & {
+export type NotificationDetail = NotificationItem & {
   targetUrl: string | null
 }
 export type NotificationPage = {
-  data: TutorNotification[]
+  data: NotificationItem[]
   meta: { page: number; limit: number; total: number; totalPages: number }
 }
 export type PushConfig = {
@@ -24,7 +24,13 @@ export type PushConfig = {
 }
 
 export function notificationKeys() {
-  return ['notifications', getStoredAuthUser()?.id ?? 'anonymous'] as const
+  const user = getStoredAuthUser()
+  return [
+    'notifications',
+    user?.id ?? 'anonymous',
+    user?.tenantId,
+    user?.role,
+  ] as const
 }
 export function useNotifications(page: number, unreadOnly: boolean) {
   return useQuery({

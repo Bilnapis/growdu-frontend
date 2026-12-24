@@ -19,6 +19,7 @@ import {
   type ParentSessionDetail,
 } from './api'
 import { ParentPagination, ParentQueryState } from './ParentShared'
+import { PushNotificationCard } from '@/features/notifications/PushNotificationCard'
 
 function SessionCard({
   session,
@@ -80,6 +81,7 @@ export function ParentDashboardPage() {
           Pantau jadwal, tagihan, dan perkembangan belajar anak.
         </p>
       </div>
+      <PushNotificationCard setup />
       <section aria-labelledby="parent-menu-title">
         <h2 id="parent-menu-title" className="mb-3 font-bold">
           Menu

@@ -2,12 +2,16 @@ import { Bell } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useUnreadCount } from './api'
 
-export function NotificationBell() {
+export function NotificationBell({
+  audience = 'tutor',
+}: {
+  audience?: 'tutor' | 'parent'
+}) {
   const query = useUnreadCount()
   const count = query.data?.count
   return (
     <Link
-      to="/tutor/notifications"
+      to={`/${audience}/notifications`}
       className="relative grid h-11 w-11 place-items-center rounded-full bg-card text-muted-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       aria-label={count ? `Notifikasi, ${count} belum dibaca` : 'Notifikasi'}
       title={

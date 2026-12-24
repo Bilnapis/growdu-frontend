@@ -7,6 +7,7 @@ import { useParentChildren } from './api'
 import { ParentQueryState } from './ParentShared'
 import { parentPageHeaders, parentProfilePath } from './navigation'
 import { ParentFilters } from './ParentFilters'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 
 export function ParentLayout() {
   const location = useLocation()
@@ -85,6 +86,7 @@ export function ParentLayout() {
                 </span>
               </span>
             </Link>
+            <NotificationBell audience="parent" />
             <MobileProfileLink
               to={parentProfilePath}
               label="Profil orang tua"

@@ -1,8 +1,31 @@
-import { getStoredAuthUser } from '@/lib/auth-session'
+import {
+  getStoredAccessToken,
+  getStoredAuthUser,
+  type AuthUser,
+} from '@/lib/auth-session'
 import { apiRequest, ApiError } from '@/services/api-client'
 
 const bindingKey = 'growdu.push.binding'
 type PushBinding = { userId: string; id: string }
+
+function parentPreferenceKey(user: AuthUser | null) {
+  return user?.role === 'parent'
+    ? `growdu.push.preference.${user.tenantId}.${user.id}`
+    : null
+}
+
+export function getParentPushPreference() {
+  const key = parentPreferenceKey(getStoredAuthUser())
+  return key ? localStorage.getItem(key) : null
+}
+
+export function saveParentPushPreference(
+  user: AuthUser | null,
+  enabled: boolean,
+) {
+  const key = parentPreferenceKey(user)
+  if (key) localStorage.setItem(key, enabled ? 'enabled' : 'disabled')
+}
 
 export function getPushBinding(): PushBinding | null {
   try {
@@ -54,12 +77,13 @@ export async function currentPushSubscription() {
 }
 export async function savePushSubscription(subscription: PushSubscription) {
   const user = getStoredAuthUser()
+  const token = getStoredAccessToken()
   if (!user) throw new Error('Silakan login kembali.')
   const result = await apiRequest<{ id: string }>(
     '/notifications/push/subscriptions',
     { method: 'PUT', body: subscription.toJSON() },
   )
-  if (getStoredAuthUser()?.id !== user.id) {
+  if (getStoredAuthUser()?.id !== user.id || getStoredAccessToken() !== token) {
     await subscription.unsubscribe()
     throw new Error(
       'Akun telah berubah. Aktifkan notifikasi dari akun saat ini.',
@@ -76,25 +100,37 @@ export async function enablePush(
   registration: ServiceWorkerRegistration,
   permissionRequest: Promise<NotificationPermission>,
 ) {
+  const user = getStoredAuthUser()
+  const token = getStoredAccessToken()
   const permission = await permissionRequest
   if (permission !== 'granted')
     throw new Error(
       'Izin notifikasi belum diberikan. Anda tetap dapat melihat riwayat di halaman Notifikasi.',
     )
+  function verifySession() {
+    if (!user || getStoredAccessToken() !== token)
+      throw new Error(
+        'Akun telah berubah. Aktifkan notifikasi dari akun saat ini.',
+      )
+  }
+  verifySession()
   const padding = '='.repeat((4 - (publicKey.length % 4)) % 4)
   const raw = atob((publicKey + padding).replace(/-/g, '+').replace(/_/g, '/'))
   const key = Uint8Array.from(raw, (character) => character.charCodeAt(0))
   let subscription = await registration.pushManager.getSubscription()
+  verifySession()
   const binding = getPushBinding()
-  if (subscription && binding?.userId !== getStoredAuthUser()?.id) {
+  if (subscription && binding?.userId !== user?.id) {
     await subscription.unsubscribe()
     subscription = null
   }
+  verifySession()
   subscription ??= await registration.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: key,
   })
   try {
+    verifySession()
     return await savePushSubscription(subscription)
   } catch (error) {
     if (error instanceof ApiError && error.status === 409) {
@@ -103,10 +139,17 @@ export async function enablePush(
         userVisibleOnly: true,
         applicationServerKey: key,
       })
+      if (getStoredAccessToken() !== token) {
+        await replacement.unsubscribe()
+        throw new Error(
+          'Akun telah berubah. Aktifkan notifikasi dari akun saat ini.',
+          { cause: error },
+        )
+      }
       return savePushSubscription(replacement)
     }
     await subscription.unsubscribe()
-    localStorage.removeItem(bindingKey)
+    if (getStoredAccessToken() === token) localStorage.removeItem(bindingKey)
     throw error
   }
 }

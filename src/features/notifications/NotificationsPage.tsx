@@ -17,7 +17,11 @@ const timestamp = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
 })
 
-export function NotificationsPage() {
+export function NotificationsPage({
+  audience = 'tutor',
+}: {
+  audience?: 'tutor' | 'parent'
+}) {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const unreadOnly = params.get('filter') === 'unread'
@@ -26,6 +30,7 @@ export function NotificationsPage() {
   const query = useNotifications(page, unreadOnly)
   const count = useUnreadCount()
   const read = useReadNotifications()
+  const parent = audience === 'parent'
   const [unavailable, setUnavailable] = useState(false)
   const handledOpen = useRef<string | null>(null)
   const open = useMutation({
@@ -35,8 +40,15 @@ export function NotificationsPage() {
       return detail
     },
     onSuccess: (detail) => {
-      if (detail.targetUrl?.startsWith('/tutor/sessions?')) {
-        void navigate(detail.targetUrl)
+      const target = detail.targetUrl
+      const validTarget = parent
+        ? target &&
+          /^\/parent\/(sessions\/[^/?#]+|invoices\/[^/?#]+|reports\/[^/?#]+\/[^/?#]+\?period=\d{4}-\d{2})$/.test(
+            target,
+          )
+        : target?.startsWith('/tutor/sessions?')
+      if (target && validTarget) {
+        void navigate(target, { replace: params.has('open') })
       } else {
         setUnavailable(true)
         setParams(
@@ -67,13 +79,13 @@ export function NotificationsPage() {
   return (
     <main className="min-h-dvh bg-background pb-6 text-foreground">
       <div className="mx-auto w-full max-w-[390px]">
-        <TutorPageHeader title="Notifikasi" />
+        <TutorPageHeader title="Notifikasi" backTo={`/${audience}/dashboard`} />
         <div className="space-y-4 px-4 py-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground" aria-live="polite">
               {count.data
                 ? `${count.data.count} belum dibaca`
-                : 'Riwayat pengingat jadwal'}
+                : 'Riwayat notifikasi'}
             </p>
             <Button
               variant="outline"
@@ -130,13 +142,17 @@ export function NotificationsPage() {
               role="status"
               className="rounded-xl border bg-card p-4 text-sm"
             >
-              Sesi ini tidak lagi tersedia untuk akun Anda.{' '}
-              <Link
-                className="font-semibold text-primary-text underline"
-                to="/tutor/sessions"
-              >
-                Lihat jadwal
-              </Link>
+              {parent
+                ? 'Detail notifikasi ini sudah tidak tersedia untuk akun Anda.'
+                : 'Sesi ini tidak lagi tersedia untuk akun Anda.'}{' '}
+              {!parent ? (
+                <Link
+                  className="font-semibold text-primary-text underline"
+                  to="/tutor/sessions"
+                >
+                  Lihat jadwal
+                </Link>
+              ) : null}
             </div>
           ) : null}
           {query.isPending ? (
@@ -179,7 +195,9 @@ export function NotificationsPage() {
                     : 'Belum ada notifikasi'}
               </h2>
               <p className="mt-2 text-xs text-muted-foreground">
-                Pengingat jadwal mengajar akan tampil di sini.
+                {parent
+                  ? 'Pengingat kelas, SPP, dan laporan belajar akan tampil di sini.'
+                  : 'Pengingat jadwal mengajar akan tampil di sini.'}
               </p>
             </div>
           ) : null}

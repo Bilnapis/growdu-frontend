@@ -5,6 +5,7 @@ import * as yup from 'yup'
 
 import { TutorPageHeader } from '@/components/TutorPageHeader'
 import { MobileAccount } from '@/features/account/components/MobileAccount'
+import { PushNotificationCard } from '@/features/notifications/PushNotificationCard'
 import { PasswordForm } from '@/features/account/components/PasswordForm'
 import { useChangePassword } from '@/features/account/hooks/use-change-password'
 import type { StudentGender } from '@/features/students/api/students-api'
@@ -114,6 +115,7 @@ export function ParentProfilePage() {
       roleLabel={`Orang tua ${user?.tenantName?.trim() || 'Bimbel'}`}
       dashboardPath="/parent/dashboard"
       profilePath={parentProfilePath}
+      notificationSettings={<PushNotificationCard />}
       secondaryAction={{
         label: 'Ubah Data Anak',
         description: 'Perbarui informasi anak yang terhubung',

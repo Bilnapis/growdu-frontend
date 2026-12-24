@@ -138,7 +138,12 @@ export function ParentRoute({ children }: GuardProps) {
     return <Navigate to="/login" replace state={{ from: location }} />
   if (user.role !== 'parent')
     return <Navigate to={getDefaultAuthenticatedPath(user)} replace />
-  return children ?? <Outlet />
+  return (
+    <>
+      <NotificationSync />
+      {children ?? <Outlet />}
+    </>
+  )
 }
 
 export function AdminLoginRoute({ children }: GuardProps) {

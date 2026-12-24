@@ -100,6 +100,10 @@ export const router = createBrowserRouter([
                 element: <ParentRoute />,
                 children: [
                   {
+                    path: 'parent/notifications',
+                    element: <NotificationsPage audience="parent" />,
+                  },
+                  {
                     path: 'parent/profile',
                     children: [
                       {

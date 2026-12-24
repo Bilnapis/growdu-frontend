@@ -60,7 +60,7 @@ src/
 Dokumentasi desain berada di `docs/ui-ux/`. Tambahkan fitur per domain tanpa
 menaruh business logic di komponen presentasional.
 
-## PWA tentor
+## PWA GrowDu
 
 Production build menghasilkan manifest dan service worker. Buka **Profil →
 Aplikasi GrowDu** untuk memasang. Pada Android/desktop yang mendukung prompt,
@@ -153,6 +153,15 @@ Logout atau nonaktifkan perangkat menghentikan pengiriman baru; membaca riwayat
 tidak mengubah preferensi perangkat. TanStack Query menyegarkan daftar/badge saat
 kembali aktif, setiap menit saat terlihat, dan ketika worker menerima push.
 Tidak ada cache persisten untuk riwayat maupun respons API.
+
+## Notifikasi orang tua
+
+Lonceng di beranda membuka kotak masuk dengan pengingat kelas, pengingat SPP,
+dan laporan belajar. Pilih **Izinkan notifikasi** di beranda untuk mengizinkan
+push di perangkat. Setelah terdaftar, perangkat menerima ketiga jenis notifikasi.
+Untuk mematikan push atau mengirim percobaan, buka **Profil → Notifikasi di
+perangkat ini**. Pilihan mematikan push tersimpan untuk akun dan perangkat yang
+sama saat login ulang. Kotak masuk tetap tersedia meski push dimatikan.
 
 Uji juga filter Semua/Belum dibaca, baca semua, badge lintas halaman, login ulang
 dari klik push, izin ditolak, offline/gagal request, pergantian akun, dan update

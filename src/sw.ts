@@ -13,7 +13,7 @@ precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL('/index.html'), {
-    allowlist: [/^\/tutor(?:\/|$)/, /^\/login\/?$/],
+    allowlist: [/^\/(?:tutor|parent)(?:\/|$)/, /^\/(?:dashboard|login)\/?$/],
   }),
 )
 
@@ -41,18 +41,19 @@ function pushText(value: unknown, fallback: string, limit: number) {
     : fallback
 }
 function notificationUrl(value: unknown): string {
-  if (typeof value !== 'string') return '/tutor/notifications'
+  if (typeof value !== 'string') return '/dashboard'
   try {
     const url = new URL(value, self.location.origin)
     if (
       url.origin === self.location.origin &&
-      url.pathname === '/tutor/notifications'
+      (url.pathname === '/tutor/notifications' ||
+        url.pathname === '/parent/notifications')
     )
       return url.pathname + url.search
   } catch {
     /* Fall back to the authenticated notification list. */
   }
-  return '/tutor/notifications'
+  return '/dashboard'
 }
 self.addEventListener('push', (event) => {
   event.waitUntil(
