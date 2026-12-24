@@ -166,7 +166,7 @@ export function RoomForm({
                   label="Nama Ruangan"
                   value={values.name}
                   error={submitted ? validation.errors.name : undefined}
-                  placeholder="Ruang Galileo"
+                  placeholder="Masukkan nama ruangan"
                   onChange={(value) => setField('name', value)}
                 />
                 <FormField
@@ -174,7 +174,7 @@ export function RoomForm({
                   label="Kode Ruangan"
                   value={values.code}
                   error={submitted ? validation.errors.code : undefined}
-                  placeholder="R-01"
+                  placeholder="Masukkan kode ruangan"
                   onChange={(value) => setField('code', value)}
                 />
                 <FormField
@@ -198,11 +198,7 @@ export function RoomForm({
             ) : null}
           </fieldset>
         </DialogBody>
-        <DialogFooter
-          description={
-            pending ? 'Menyimpan perubahan...' : 'Perubahan belum disimpan.'
-          }
-        >
+        <DialogFooter>
           <DialogButton variant="outline" disabled={pending} onClick={dismiss}>
             Batal
           </DialogButton>

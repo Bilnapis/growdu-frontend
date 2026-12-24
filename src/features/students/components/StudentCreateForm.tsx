@@ -417,6 +417,7 @@ function StudentRegistrationDialog({
                 <FormField
                   id="student-name"
                   label="Nama siswa"
+                  placeholder="Masukkan nama siswa"
                   required
                   value={form.name}
                   error={visibleErrors.name}
@@ -438,7 +439,7 @@ function StudentRegistrationDialog({
                   required
                   value={form.school}
                   error={visibleErrors.school}
-                  placeholder="SMP Negeri 2 Bandung"
+                  placeholder="Masukkan nama sekolah"
                   onChange={(value) => updateField('school', value)}
                 />
                 <SelectField
@@ -491,7 +492,7 @@ function StudentRegistrationDialog({
                     required
                     value={form.address}
                     error={visibleErrors.address}
-                    placeholder="Jl. Melati No. 12, Bandung"
+                    placeholder="Masukkan alamat lengkap siswa"
                     onChange={(value) => updateField('address', value)}
                   />
                 </div>
@@ -532,6 +533,7 @@ function StudentRegistrationDialog({
                   <FormField
                     id="parent-name"
                     label="Nama orang tua"
+                    placeholder="Masukkan nama orang tua"
                     required
                     value={form.parentName}
                     error={visibleErrors.parentName}
@@ -564,6 +566,7 @@ function StudentRegistrationDialog({
                   <FormField
                     id="parent-name"
                     label="Nama orang tua"
+                    placeholder="Masukkan nama orang tua"
                     required
                     value={form.parentName}
                     error={visibleErrors.parentName}
@@ -572,6 +575,7 @@ function StudentRegistrationDialog({
                   <FormField
                     id="parent-phone"
                     label="Nomor HP orang tua"
+                    placeholder="85123456789"
                     required
                     value={form.parentPhoneNumber}
                     error={visibleErrors.parentPhoneNumber}
@@ -584,6 +588,7 @@ function StudentRegistrationDialog({
                   <FormField
                     id="parent-email"
                     label="Email orang tua"
+                    placeholder="Masukkan email orang tua"
                     required
                     value={form.parentEmail}
                     error={visibleErrors.parentEmail}

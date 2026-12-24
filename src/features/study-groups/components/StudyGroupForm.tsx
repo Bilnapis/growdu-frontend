@@ -4,6 +4,7 @@ import { AlertCircle, Plus, Search, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TableRowActions } from '@/components/ui/table-row-actions'
 import { Input } from '@/components/ui/input'
+import { ScheduleTimeSelect } from '@/components/ui/schedule-time-select'
 import { Select } from '@/components/ui/select'
 import {
   Dialog,
@@ -41,11 +42,6 @@ const days = [
 ] as const
 
 const scheduleSelectClassName = 'h-[38px] py-0 text-[13px] font-normal'
-const scheduleTimeOptions = Array.from({ length: 48 }, (_, index) => {
-  const hour = String(Math.floor(index / 2)).padStart(2, '0')
-  const minute = index % 2 === 0 ? '00' : '30'
-  return `${hour}:${minute}`
-})
 
 const newSchedule = (): ScheduleDraft => ({
   tutorId: '',
@@ -183,7 +179,7 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
               <Input
                 id="group-name"
                 value={name}
-                placeholder="Kelas 8A Matematika"
+                placeholder="Masukkan nama kelompok"
                 onChange={(event) => setName(event.target.value)}
                 required
                 aria-invalid={submitted && !name.trim()}
@@ -207,11 +203,6 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
             aria-labelledby="group-schedules"
           >
             <h2 id="group-schedules">2. Jadwal &amp; Tentor</h2>
-            <p className="study-group-form__hint">
-              Satu jadwal berisi tentor, ruangan, hari belajar, jam mulai, dan
-              jam selesai. Tambahkan jadwal lain bila kelompok belajar diajar di
-              hari/tentor/jam/ruangan berbeda.
-            </p>
             <fieldset className="study-group-form__period">
               <legend className="sr-only">Periode Belajar</legend>
               <h3 aria-hidden="true">Periode Belajar</h3>
@@ -448,7 +439,7 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
                         htmlFor={`schedule-${index}-start-time`}
                         required
                       >
-                        <Select
+                        <ScheduleTimeSelect
                           id={`schedule-${index}-start-time`}
                           className={scheduleSelectClassName}
                           required
@@ -462,26 +453,14 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
                               startTime: event.target.value,
                             })
                           }
-                        >
-                          {schedule.startTime &&
-                          !scheduleTimeOptions.includes(schedule.startTime) ? (
-                            <option value={schedule.startTime} disabled>
-                              {schedule.startTime}
-                            </option>
-                          ) : null}
-                          {scheduleTimeOptions.map((time) => (
-                            <option value={time} key={time}>
-                              {time}
-                            </option>
-                          ))}
-                        </Select>
+                        />
                       </Field>
                       <Field
                         label="Jam Selesai"
                         htmlFor={`schedule-${index}-end-time`}
                         required
                       >
-                        <Select
+                        <ScheduleTimeSelect
                           id={`schedule-${index}-end-time`}
                           className={scheduleSelectClassName}
                           required
@@ -495,19 +474,7 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
                               endTime: event.target.value,
                             })
                           }
-                        >
-                          {schedule.endTime &&
-                          !scheduleTimeOptions.includes(schedule.endTime) ? (
-                            <option value={schedule.endTime} disabled>
-                              {schedule.endTime}
-                            </option>
-                          ) : null}
-                          {scheduleTimeOptions.map((time) => (
-                            <option value={time} key={time}>
-                              {time}
-                            </option>
-                          ))}
-                        </Select>
+                        />
                       </Field>
                     </div>
                   </div>

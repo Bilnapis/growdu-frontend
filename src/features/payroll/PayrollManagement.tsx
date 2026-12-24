@@ -328,7 +328,6 @@ export function PayrollManagement() {
       ) : null}
       {dialog === 'generate' && settings.data ? (
         <GeneratePayrollDialog
-          settings={settings.data}
           onClose={() => setDialog(null)}
           onGenerated={setMessage}
         />

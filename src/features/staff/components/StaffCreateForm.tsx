@@ -33,21 +33,21 @@ const accountFields = [
   {
     id: 'email',
     label: 'Email',
-    placeholder: 'nama@bimbelkit.com',
+    placeholder: 'Masukkan alamat email',
     type: 'email',
     autoComplete: 'email',
   },
   {
     id: 'password',
-    label: 'Password',
-    placeholder: 'Minimal 5 karakter',
+    label: 'Kata Sandi',
+    placeholder: 'Minimal 6 karakter',
     type: 'password',
     autoComplete: 'new-password',
   },
   {
     id: 'confirmation',
-    label: 'Ulangi Password',
-    placeholder: 'Ulangi password pegawai',
+    label: 'Ulangi Kata Sandi',
+    placeholder: 'Ulangi kata sandi',
     type: 'password',
     autoComplete: 'new-password',
   },
@@ -185,7 +185,7 @@ export function StaffCreateForm() {
                   id="staff-account-title"
                   className="text-lg font-bold leading-[1.3]"
                 >
-                  Data akun pegawai
+                  Data diri pegawai
                 </h2>
                 <p className="text-[13px] leading-[1.4] text-muted-foreground">
                   Isi informasi dasar untuk membuat akses login pegawai.
@@ -252,7 +252,7 @@ export function StaffCreateForm() {
                     onChange={(event) =>
                       updateField('address', event.target.value)
                     }
-                    placeholder="Tulis alamat domisili pegawai"
+                    placeholder="Masukkan alamat lengkap pegawai"
                     className="block min-h-28 w-full resize-y rounded-lg border border-input bg-[var(--color-surface)] p-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   />
                 </div>

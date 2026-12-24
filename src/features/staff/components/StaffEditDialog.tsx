@@ -65,7 +65,6 @@ export function StaffEditDialog({
   return (
     <Dialog
       title="Ubah Data Pegawai"
-      description="Perbarui data akun dan hak akses menu pegawai."
       isPending={mutation.isPending}
       onDismiss={onClose}
     >

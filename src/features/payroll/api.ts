@@ -162,8 +162,6 @@ export const getPayrollSummary = (
   apiRequest<PayrollSummary>(`/payroll/summary?${params(filters)}`, { signal })
 export const getPayrollSettings = (signal?: AbortSignal) =>
   apiRequest<PayrollSettings>('/payroll/settings', { signal })
-export const getPayrollPeriods = (signal?: AbortSignal) =>
-  apiRequest<PayrollPeriod[]>('/payroll/periods', { signal })
 export const getPayrollTutors = (
   search: string,
   page: number,

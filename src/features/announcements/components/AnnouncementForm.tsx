@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { Input } from '@/components/ui/input'
 import { FormSection } from '@/components/ui/form-section'
 import { Label } from '@/components/ui/label'
+import { Select } from '@/components/ui/select'
 import type { Announcement, AnnouncementTarget } from '../api/announcements-api'
 import { useAnnouncementMutations } from '../hooks/use-announcements'
 import {
@@ -200,21 +201,22 @@ export function AnnouncementForm({
             >
               <div className="grid min-w-0 gap-3.5">
                 <Field id="announcement-target" label="Target Role">
-                  <select
+                  <Select
                     id="announcement-target"
                     value={values.targetRole}
+                    disabled={pending}
                     onChange={(event) => {
                       if (isAnnouncementTarget(event.target.value))
                         setField('targetRole', event.target.value)
                     }}
-                    className="h-[42px] w-full rounded-lg border border-input bg-card px-3 text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="h-[42px] rounded-lg bg-card text-[13px] font-semibold"
                   >
                     {Object.entries(targetLabels).map(([value, label]) => (
                       <option key={value} value={value}>
                         {label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </Field>
                 <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                   <Field

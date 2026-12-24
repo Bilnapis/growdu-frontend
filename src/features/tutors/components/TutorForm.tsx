@@ -262,6 +262,7 @@ export function TutorForm({
                 <FormField
                   id="tutor-name"
                   label="Nama"
+                  placeholder="Masukkan nama tentor"
                   value={form.name}
                   required
                   error={submitted ? validation.errors.name : undefined}
@@ -281,10 +282,10 @@ export function TutorForm({
                 <FormField
                   id="tutor-email"
                   label="Email"
+                  placeholder="Masukkan email tentor"
                   value={form.email}
                   required
                   error={submitted ? validation.errors.email : undefined}
-                  placeholder="nama@email.com"
                   type="email"
                   onChange={(value) => updateField('email', value)}
                 />
@@ -330,7 +331,7 @@ export function TutorForm({
                   value={form.address}
                   required
                   error={submitted ? validation.errors.address : undefined}
-                  placeholder="Jl. Melati No. 12, Bandung"
+                  placeholder="Masukkan alamat lengkap tentor"
                   onChange={(value) => updateField('address', value)}
                 />
                 <FormField
@@ -338,7 +339,7 @@ export function TutorForm({
                   label="Keahlian"
                   value={form.expertise}
                   required
-                  placeholder="Matematika, Bahasa Inggris"
+                  placeholder="Masukkan keahlian tentor"
                   error={submitted ? validation.errors.expertise : undefined}
                   onChange={(value) => updateField('expertise', value)}
                 />
@@ -347,7 +348,7 @@ export function TutorForm({
                   label="Jurusan"
                   value={form.education}
                   required
-                  placeholder="Pendidikan Matematika"
+                  placeholder="Masukkan jurusan tentor"
                   error={submitted ? validation.errors.education : undefined}
                   onChange={(value) => updateField('education', value)}
                 />
@@ -365,7 +366,7 @@ export function TutorForm({
                   label="Bank / E-Wallet"
                   value={form.bankName}
                   required
-                  placeholder="Contoh: BCA, Mandiri, GoPay"
+                  placeholder="Masukkan nama bank/e-wallet"
                   error={submitted ? validation.errors.bankName : undefined}
                   onChange={(value) => updateField('bankName', value)}
                 />
@@ -375,18 +376,18 @@ export function TutorForm({
                   value={form.accountName}
                   required
                   error={submitted ? validation.errors.accountName : undefined}
-                  placeholder="Tentor"
+                  placeholder="Masukkan nama pemilik"
                   onChange={(value) => updateField('accountName', value)}
                 />
                 <FormField
                   id="tutor-account-number"
-                  label="Nomor Rekening"
+                  label="Nomor Rekening/  E-Wallet"
                   value={form.accountNumber}
                   required
                   error={
                     submitted ? validation.errors.accountNumber : undefined
                   }
-                  placeholder="12345678"
+                  placeholder="Masukkan nomor rekening/e-wallet"
                   inputMode="numeric"
                   onChange={(value) => updateField('accountNumber', value)}
                 />
@@ -397,7 +398,7 @@ export function TutorForm({
                   isCurrency
                   value={form.sessionRate}
                   required
-                  placeholder="Contoh: 150.000"
+                  placeholder="Masukkan tarif per sesi"
                   error={submitted ? validation.errors.sessionRate : undefined}
                   onChange={(value) => updateField('sessionRate', value)}
                 />

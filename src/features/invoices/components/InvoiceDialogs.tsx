@@ -1,10 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { FormSection } from '@/components/ui/form-section'
-import { DebouncedSearchInput } from '@/components/ui/debounced-search-input'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { getStoredAuthUser } from '@/lib/auth-session'
 import {
@@ -339,9 +338,6 @@ export function GenerateInvoicesDialog({
                   </div>
                 ) : (
                   <fieldset disabled={mutation.isPending} className="space-y-3">
-                    <legend className="mb-2 text-sm font-semibold">
-                      Buat invoice untuk
-                    </legend>
                     <label className="flex items-center gap-2 text-sm">
                       <input
                         type="radio"
@@ -378,10 +374,7 @@ export function GenerateInvoicesDialog({
               description="Tentukan batas pembayaran untuk invoice baru."
             >
               <div className="space-y-3.5">
-                <div className="grid gap-2 text-sm [&_label]:font-semibold">
-                  <label htmlFor="generation-due">
-                    Jatuh tempo invoice baru
-                  </label>
+                <div className="grid text-sm [&_label]:font-semibold">
                   <Input
                     id="generation-due"
                     name="dueDate"
@@ -416,7 +409,7 @@ export function GenerateInvoicesDialog({
               mutation.isPending || (scope === 'student' && !targetStudent)
             }
           >
-            {mutation.isPending ? 'Menerbitkan...' : 'Generate Invoice'}
+            {mutation.isPending ? 'Menerbitkan...' : 'Buat Invoice'}
           </DialogButton>
         </DialogFooter>
       </DialogForm>
@@ -433,87 +426,94 @@ function InvoiceStudentSelector({
   onSelect: (student: InvoiceStudentOption | null) => void
   disabled: boolean
 }) {
+  const [search, setSearch] = useState('')
   const [filters, setFilters] = useState({ page: 1, limit: 20, search: '' })
   const query = useInvoiceStudentOptions(filters)
+  const students = query.isError ? [] : (query.data?.data ?? [])
+  const searchPending = search.trim() !== filters.search
+
+  useEffect(() => {
+    if (!searchPending) return
+    const timer = window.setTimeout(() => {
+      setFilters((current) => ({ ...current, page: 1, search: search.trim() }))
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [search, searchPending])
+
   return (
-    <fieldset disabled={disabled} className="min-w-0 space-y-3">
-      <legend className="mb-2 text-sm font-semibold">Pilih siswa</legend>
-      <DebouncedSearchInput
-        aria-label="Cari siswa untuk invoice"
-        placeholder="Cari nama atau nomor siswa..."
-        value={filters.search}
-        onSearch={(search) => {
-          onSelect(null)
-          setFilters({ ...filters, page: 1, search })
-        }}
-      />
-      {query.isPending ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          Memuat siswa...
-        </p>
-      ) : query.isError ? (
-        <InvoiceError
-          error={query.error}
-          retrySize="lg"
-          retry={() => void query.refetch()}
-        />
-      ) : (
-        <>
-          <label className="sr-only" htmlFor="generation-student">
-            Siswa yang ditagih
-          </label>
-          <Select
-            id="generation-student"
-            name="studentId"
-            required
-            value={selected?.id ?? ''}
-            onChange={(event) =>
-              onSelect(
-                query.data.data.find(
-                  (candidate) => candidate.id === event.target.value,
-                ) ?? null,
-              )
-            }
-            aria-describedby="generation-student-help"
-          >
-            <option value="">Pilih siswa...</option>
-            {query.data.data.map((candidate) => (
-              <option
-                key={candidate.id}
-                value={candidate.id}
-                disabled={candidate.monthlyFee === null}
-              >
-                {candidate.name} · {candidate.studentCode} ·{' '}
-                {candidate.monthlyFee === null
-                  ? 'Tarif SPP belum diatur'
-                  : rupiah(candidate.monthlyFee)}
-              </option>
-            ))}
-          </Select>
-          {query.data.meta.total > 0 ? (
-            <TablePagination
-              buttonSize="lg"
-              meta={query.data.meta}
-              itemLabel="siswa"
-              ariaLabel="Halaman pilihan siswa"
-              onPageChange={(page) => {
-                onSelect(null)
-                setFilters({ ...filters, page })
-              }}
+    <fieldset disabled={disabled} className="min-w-0 space-y-2">
+      <legend className="text-sm font-semibold">Siswa</legend>
+      <label className="sr-only" htmlFor="generation-student">
+        Siswa yang ditagih
+      </label>
+      <Select
+        id="generation-student"
+        name="studentId"
+        required
+        disabled={disabled}
+        value={selected?.id ?? ''}
+        search={{
+          placeholder: 'Cari nama atau nomor siswa...',
+          onChange: setSearch,
+          loading: searchPending || query.isPending,
+          emptyContent: query.isError ? (
+            <InvoiceError
+              error={query.error}
+              retrySize="lg"
+              retry={() => void query.refetch()}
             />
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <p role="status" className="px-3 py-2 text-muted-foreground">
               Tidak ada siswa aktif yang sesuai pencarian.
             </p>
-          )}
-        </>
-      )}
-      <p id="generation-student-help" className="text-xs text-muted-foreground">
-        Siswa harus aktif dan memiliki tarif SPP. Invoice hanya dibuat untuk
-        siswa yang dipilih.
-      </p>
+          ),
+        }}
+        onChange={(event) =>
+          onSelect(
+            students.find((candidate) => candidate.id === event.target.value) ??
+              null,
+          )
+        }
+      >
+        <option value="" hidden>
+          Pilih siswa
+        </option>
+        {selected && !students.some(({ id }) => id === selected.id) ? (
+          <option value={selected.id} hidden>
+            {invoiceStudentLabel(selected)}
+          </option>
+        ) : null}
+        {students.map((candidate) => (
+          <option
+            key={candidate.id}
+            value={candidate.id}
+            disabled={candidate.monthlyFee === null}
+          >
+            {invoiceStudentLabel(candidate)}
+          </option>
+        ))}
+      </Select>
+      {query.data && query.data.meta.totalPages > 1 && !searchPending ? (
+        <TablePagination
+          buttonSize="lg"
+          meta={query.data.meta}
+          itemLabel="siswa"
+          ariaLabel="Halaman pilihan siswa"
+          onPageChange={(page) =>
+            setFilters((current) => ({ ...current, page }))
+          }
+        />
+      ) : null}
     </fieldset>
   )
+}
+
+function invoiceStudentLabel(student: InvoiceStudentOption) {
+  const fee =
+    student.monthlyFee === null
+      ? 'Tarif SPP belum diatur'
+      : rupiah(student.monthlyFee)
+  return `${student.name} · ${student.studentCode} · ${fee}`
 }
 
 type Adjustment = {

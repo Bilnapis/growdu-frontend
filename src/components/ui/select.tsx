@@ -5,20 +5,31 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type FocusEvent,
   type KeyboardEvent,
+  type ReactNode,
   type SelectHTMLAttributes,
 } from 'react'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, Search } from 'lucide-react'
 
+import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
 export type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
   placeholder?: string
+  search?: {
+    placeholder?: string
+    /** When provided, the caller supplies filtered options. */
+    onChange?: (query: string) => void
+    loading?: boolean
+    emptyContent?: ReactNode
+  }
 }
 
 type SelectOption = {
   label: string
   disabled: boolean
+  hidden: boolean
   group: string | null
 }
 
@@ -31,6 +42,7 @@ function readOptions(select: HTMLSelectElement): SelectOption[] {
   return Array.from(select.options, (option) => ({
     label: option.label,
     disabled: option.matches(':disabled'),
+    hidden: option.hidden,
     group:
       option.parentElement instanceof HTMLOptGroupElement
         ? option.parentElement.label
@@ -44,6 +56,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
       className,
       children,
       placeholder,
+      search,
       multiple,
       size,
       onChange,
@@ -62,19 +75,39 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const triggerRef = useRef<HTMLButtonElement>(null)
     const panelRef = useRef<HTMLDivElement | null>(null)
     const wrapperRef = useRef<HTMLDivElement>(null)
-    const searchRef = useRef({ text: '', time: 0 })
+    const typeahead = useRef({ text: '', time: 0 })
+    const searchInputRef = useRef<HTMLInputElement>(null)
     const listId = useId()
+    const panelId = `${listId}-panel`
     const [menu, setMenu] = useState<OpenMenu | null>(null)
+    const [searchQuery, setSearchQuery] = useState('')
     const [selectedLabel, setSelectedLabel] = useState(placeholder ?? '')
     const [fieldLabel, setFieldLabel] = useState('')
     const [validationMessage, setValidationMessage] = useState('')
     const showChevron = !multiple && (size === undefined || size <= 1)
-    const customPopup =
-      showChevron &&
+    const supportsPopover =
       typeof HTMLElement !== 'undefined' &&
       'showPopover' in HTMLElement.prototype
+    const searchable = search !== undefined
+    const customPopup = showChevron && (supportsPopover || searchable)
     const isOpen = customPopup && menu !== null
-    const activeIndex = menu?.activeIndex ?? -1
+    const localQuery = search?.onChange
+      ? ''
+      : searchQuery.trim().toLocaleLowerCase()
+    const visibleOptions = search?.loading
+      ? []
+      : (menu?.options ?? []).flatMap((option, index) =>
+          option.hidden ||
+          (localQuery && !option.label.toLocaleLowerCase().includes(localQuery))
+            ? []
+            : [{ ...option, index }],
+        )
+    const activeIndex =
+      visibleOptions.find(
+        ({ index, disabled }) => index === menu?.activeIndex && !disabled,
+      )?.index ??
+      visibleOptions.find(({ disabled }) => !disabled)?.index ??
+      -1
     const selectClassName = cn(
       'peer h-11 w-full min-w-0 rounded-md border border-input bg-[var(--color-surface)] px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:ring-destructive',
       className,
@@ -111,16 +144,19 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
       if (!select || select.matches(':disabled')) return
       const options = readOptions(select)
       const enabled = options.flatMap((option, index) =>
-        option.disabled ? [] : [index],
+        option.disabled || option.hidden ? [] : [index],
       )
       const selected = options[select.selectedIndex]
       const activeIndex =
         edge === 'last'
           ? (enabled[enabled.length - 1] ?? -1)
-          : edge === 'first' || !selected || selected.disabled
+          : edge === 'first' ||
+              !selected ||
+              selected.disabled ||
+              selected.hidden
             ? (enabled[0] ?? -1)
             : select.selectedIndex
-      searchRef.current = { text: '', time: 0 }
+      typeahead.current = { text: '', time: 0 }
       setMenu({ options, activeIndex })
     }
 
@@ -131,12 +167,59 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
         !select ||
         select.matches(':disabled') ||
         !option ||
-        option.matches(':disabled')
+        option.matches(':disabled') ||
+        option.hidden
       )
         return
       select.selectedIndex = index
       select.dispatchEvent(new Event('change', { bubbles: true }))
       setMenu(null)
+      if (searchable) triggerRef.current?.focus({ preventScroll: true })
+    }
+
+    function moveActiveOption(key: string) {
+      if (!menu) return
+      const enabled = visibleOptions.flatMap(({ index, disabled }) =>
+        disabled ? [] : [index],
+      )
+      const position = enabled.indexOf(activeIndex)
+      const direction = key === 'ArrowDown' || key === 'PageDown' ? 1 : -1
+      const step = key.startsWith('Page') ? 10 : 1
+      const next = Math.max(
+        0,
+        Math.min(enabled.length - 1, position + direction * step),
+      )
+      setMenu({ ...menu, activeIndex: enabled[next] ?? -1 })
+    }
+
+    function handlePopupBlur(event: FocusEvent<HTMLElement>) {
+      if (wrapperRef.current?.contains(event.relatedTarget)) return
+      if (onBlur)
+        selectRef.current?.dispatchEvent(
+          new FocusEvent('focusout', {
+            bubbles: true,
+            relatedTarget: event.relatedTarget,
+          }),
+        )
+      setMenu(null)
+    }
+
+    function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+      if (event.nativeEvent.isComposing) return
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        setMenu(null)
+        triggerRef.current?.focus({ preventScroll: true })
+      } else if (event.key === 'Enter') {
+        event.preventDefault()
+        chooseOption(activeIndex)
+      } else if (
+        ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key)
+      ) {
+        event.preventDefault()
+        moveActiveOption(event.key)
+      }
     }
 
     function handleKeyDown(event: KeyboardEvent<HTMLSelectElement>) {
@@ -153,14 +236,14 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
         event.stopPropagation()
         setMenu(null)
       } else if (event.key === 'Tab') {
-        if (menu && menu.activeIndex >= 0) chooseOption(menu.activeIndex)
+        if (menu && !searchable && activeIndex >= 0) chooseOption(activeIndex)
         else setMenu(null)
       } else if (
         event.key === 'Enter' ||
-        (event.key === ' ' && Date.now() - searchRef.current.time > 700)
+        (event.key === ' ' && Date.now() - typeahead.current.time > 700)
       ) {
         event.preventDefault()
-        if (menu) chooseOption(menu.activeIndex)
+        if (menu) chooseOption(activeIndex)
         else openMenu()
       } else if (event.key === 'Home' || event.key === 'End') {
         event.preventDefault()
@@ -174,25 +257,14 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
           return
         }
         if (event.altKey && event.key === 'ArrowUp') {
-          if (menu) chooseOption(menu.activeIndex)
+          if (menu) chooseOption(activeIndex)
           return
         }
         if (!menu) {
           openMenu()
           return
         }
-        const enabled = menu.options.flatMap((option, index) =>
-          option.disabled ? [] : [index],
-        )
-        const direction =
-          event.key === 'ArrowDown' || event.key === 'PageDown' ? 1 : -1
-        const step = event.key.startsWith('Page') ? 10 : 1
-        const position = enabled.indexOf(menu.activeIndex)
-        const next = Math.max(
-          0,
-          Math.min(enabled.length - 1, position + direction * step),
-        )
-        setMenu({ ...menu, activeIndex: enabled[next] ?? -1 })
+        moveActiveOption(event.key)
       } else if (
         event.key.length === 1 &&
         !event.ctrlKey &&
@@ -200,12 +272,18 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
         !event.altKey
       ) {
         event.preventDefault()
+        if (searchable) {
+          setSearchQuery(event.key)
+          search?.onChange?.(event.key)
+          openMenu()
+          return
+        }
         const options = menu?.options ?? readOptions(event.currentTarget)
         const now = Date.now()
         const previous =
-          now - searchRef.current.time <= 700 ? searchRef.current.text : ''
+          now - typeahead.current.time <= 700 ? typeahead.current.text : ''
         const text = (previous + event.key).toLocaleLowerCase()
-        searchRef.current = { text, time: now }
+        typeahead.current = { text, time: now }
         const repeated = Array.from(text).every(
           (character) => character === text[0],
         )
@@ -218,6 +296,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
         ).find(
           (candidate) =>
             !options[candidate].disabled &&
+            !options[candidate].hidden &&
             options[candidate].label
               .trim()
               .toLocaleLowerCase()
@@ -249,16 +328,22 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
         if (!select || !panel) return
         const bounds = select.getBoundingClientRect()
         const width = Math.min(bounds.width, window.innerWidth - 16)
-        const top = bounds.bottom + 4
+        const below = window.innerHeight - bounds.bottom - 12
+        const above = bounds.top - 12
+        const openAbove = searchable && below < 160 && above > below
         Object.assign(panel.style, {
-          top: `${top}px`,
+          top: openAbove ? 'auto' : `${bounds.bottom + 4}px`,
+          bottom: openAbove
+            ? `${window.innerHeight - bounds.top + 4}px`
+            : 'auto',
           left: `${Math.max(8, Math.min(bounds.left, window.innerWidth - width - 8))}px`,
           width: `${width}px`,
-          maxHeight: `${Math.max(40, Math.min(240, window.innerHeight - top - 8))}px`,
+          maxHeight: `${Math.max(40, Math.min(searchable ? 320 : 240, openAbove ? above : below))}px`,
         })
       }
       positionPanel()
-      panel.showPopover()
+      if (supportsPopover) panel.showPopover()
+      searchInputRef.current?.focus({ preventScroll: true })
       const observer = new ResizeObserver(positionPanel)
       observer.observe(select)
       const dismiss = (event: PointerEvent) => {
@@ -276,13 +361,13 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
       window.addEventListener('resize', positionPanel)
       window.addEventListener('scroll', scroll, true)
       return () => {
-        panel.hidePopover()
+        if (supportsPopover && panel.isConnected) panel.hidePopover()
         observer.disconnect()
         document.removeEventListener('pointerdown', dismiss, true)
         window.removeEventListener('resize', positionPanel)
         window.removeEventListener('scroll', scroll, true)
       }
-    }, [isOpen])
+    }, [isOpen, searchable, supportsPopover])
 
     useEffect(() => {
       if (isOpen)
@@ -387,10 +472,10 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
             aria-invalid={validationMessage ? true : props['aria-invalid']}
             aria-required={props.required || props['aria-required']}
             aria-expanded={isOpen}
-            aria-haspopup="listbox"
-            aria-controls={isOpen ? listId : undefined}
+            aria-haspopup={searchable ? 'dialog' : 'listbox'}
+            aria-controls={isOpen ? (searchable ? panelId : listId) : undefined}
             aria-activedescendant={
-              isOpen && activeIndex >= 0
+              isOpen && !searchable && activeIndex >= 0
                 ? `${listId}-${activeIndex}`
                 : undefined
             }
@@ -438,16 +523,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                   }),
                 )
             }}
-            onBlur={(event) => {
-              if (onBlur)
-                selectRef.current?.dispatchEvent(
-                  new FocusEvent('focusout', {
-                    bubbles: true,
-                    relatedTarget: event.relatedTarget,
-                  }),
-                )
-              setMenu(null)
-            }}
+            onBlur={handlePopupBlur}
           >
             <span className="min-w-0 truncate">{selectedLabel}</span>
             <ChevronDown
@@ -465,66 +541,126 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
           <div
             ref={(panel) => {
               panelRef.current = panel
-              if (panel && !panel.hasAttribute('popover')) {
+              if (supportsPopover && panel && !panel.hasAttribute('popover')) {
                 panel.setAttribute('popover', 'manual')
               }
             }}
-            id={listId}
-            role="listbox"
-            aria-label={props['aria-label'] ?? (fieldLabel || 'Pilihan')}
-            aria-labelledby={props['aria-labelledby']}
+            id={panelId}
+            hidden={!supportsPopover && !isOpen}
+            role={searchable ? 'dialog' : undefined}
+            aria-label={
+              searchable
+                ? (props['aria-label'] ?? (fieldLabel || 'Pilihan'))
+                : undefined
+            }
             dir={props.dir}
             className="fixed inset-auto m-0 overflow-y-auto overscroll-contain rounded-md border border-input bg-[var(--color-surface)] p-1 text-sm font-normal text-foreground shadow-[var(--shadow-md)]"
-            onMouseDown={(event) => {
-              if (event.target !== event.currentTarget) event.preventDefault()
-            }}
+            onBlur={handlePopupBlur}
           >
-            {menu?.options.length === 0 ? (
-              <p className="px-3 py-2 text-muted-foreground">
-                Tidak ada pilihan tersedia.
-              </p>
-            ) : null}
-            {menu?.options.map((option, index) => (
-              <div key={index}>
-                {option.group &&
-                option.group !== menu.options[index - 1]?.group ? (
-                  <p className="px-3 py-2 text-xs font-semibold text-muted-foreground">
-                    {option.group}
-                  </p>
-                ) : null}
-                <div
-                  id={`${listId}-${index}`}
-                  role="option"
-                  aria-selected={index === selectRef.current?.selectedIndex}
-                  aria-disabled={option.disabled || undefined}
-                  className={cn(
-                    'flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded px-3 py-2 text-start',
-                    (menu.activeIndex === index ||
-                      index === selectRef.current?.selectedIndex) &&
-                      !option.disabled &&
-                      'bg-[var(--color-primary-soft)] text-primary-text',
-                    option.disabled && 'cursor-not-allowed opacity-50',
-                  )}
-                  onPointerMove={(event) => {
-                    if (
-                      event.pointerType !== 'touch' &&
-                      !option.disabled &&
-                      menu.activeIndex !== index
+            {searchable ? (
+              <div className="sticky top-0 z-10 bg-[var(--color-surface)] px-1 pb-3 pt-1">
+                <Search
+                  className="pointer-events-none absolute start-4 top-6 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  ref={searchInputRef}
+                  type="search"
+                  role="combobox"
+                  aria-label={search?.placeholder ?? 'Cari pilihan'}
+                  aria-autocomplete="list"
+                  aria-expanded={isOpen}
+                  aria-controls={listId}
+                  aria-activedescendant={
+                    activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined
+                  }
+                  autoComplete="off"
+                  className="h-10 ps-9 focus-visible:ring-0"
+                  placeholder={search?.placeholder ?? 'Cari pilihan...'}
+                  value={searchQuery}
+                  onChange={(event) => {
+                    const query = event.target.value
+                    setSearchQuery(query)
+                    search?.onChange?.(query)
+                    setMenu(
+                      (current) => current && { ...current, activeIndex: -1 },
                     )
-                      setMenu({ ...menu, activeIndex: index })
                   }}
-                  onClick={() => chooseOption(index)}
-                >
-                  <span className="min-w-0 break-words">{option.label}</span>
-                  {index === selectRef.current?.selectedIndex ? (
-                    <Check
-                      className="h-4 w-4 shrink-0 text-primary"
-                      aria-hidden="true"
-                    />
-                  ) : null}
-                </div>
+                  onKeyDown={handleSearchKeyDown}
+                />
               </div>
-            ))}
+            ) : null}
+            <div
+              id={listId}
+              role="listbox"
+              aria-label={props['aria-label'] ?? (fieldLabel || 'Pilihan')}
+              aria-labelledby={props['aria-labelledby']}
+              aria-busy={search?.loading}
+              onMouseDown={(event) => {
+                if (event.target !== event.currentTarget) event.preventDefault()
+              }}
+            >
+              {visibleOptions.map((option, position) => (
+                <div key={option.index}>
+                  {option.group &&
+                  option.group !== visibleOptions[position - 1]?.group ? (
+                    <p className="px-3 py-2 text-xs font-semibold text-muted-foreground">
+                      {option.group}
+                    </p>
+                  ) : null}
+                  <div
+                    id={`${listId}-${option.index}`}
+                    role="option"
+                    aria-selected={
+                      option.index === selectRef.current?.selectedIndex
+                    }
+                    aria-disabled={option.disabled || undefined}
+                    className={cn(
+                      'flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded px-3 py-2 text-start',
+                      searchable && 'scroll-mt-14',
+                      (activeIndex === option.index ||
+                        option.index === selectRef.current?.selectedIndex) &&
+                        !option.disabled &&
+                        'bg-[var(--color-primary-soft)] text-primary-text',
+                      option.disabled && 'cursor-not-allowed opacity-50',
+                    )}
+                    onPointerMove={(event) => {
+                      if (
+                        menu &&
+                        event.pointerType !== 'touch' &&
+                        !option.disabled &&
+                        activeIndex !== option.index
+                      )
+                        setMenu({ ...menu, activeIndex: option.index })
+                    }}
+                    onClick={() => chooseOption(option.index)}
+                  >
+                    <span className="min-w-0 break-words">{option.label}</span>
+                    {option.index === selectRef.current?.selectedIndex ? (
+                      <Check
+                        className="h-4 w-4 shrink-0 text-primary"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+            {isOpen && visibleOptions.length === 0 ? (
+              search?.loading ? (
+                <p role="status" className="px-3 py-2 text-muted-foreground">
+                  Memuat pilihan...
+                </p>
+              ) : (
+                (search?.emptyContent ?? (
+                  <p role="status" className="px-3 py-2 text-muted-foreground">
+                    {searchQuery.trim()
+                      ? 'Tidak ada pilihan yang cocok.'
+                      : 'Tidak ada pilihan tersedia.'}
+                  </p>
+                ))
+              )
+            ) : null}
           </div>
         ) : null}
         {validationMessage ? (

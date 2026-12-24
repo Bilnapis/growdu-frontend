@@ -20,6 +20,8 @@ import {
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { ScheduleTimeSelect } from '@/components/ui/schedule-time-select'
+import { Select } from '@/components/ui/select'
 import { SessionNotesSection } from './SessionNotesSection'
 import { SessionAttendanceDialog } from './SessionAttendanceDialog'
 import { useSchedulingOptions } from './use-scheduling-options'
@@ -505,6 +507,7 @@ function SessionOverrideDialog({
   const mutation = useOverrideSession(session.id)
   const tutors = useSchedulingOptions('tutors')
   const rooms = useSchedulingOptions('rooms')
+  const invalidTimeRange = mode === 'reschedule' && start >= end
 
   useEffect(() => {
     const dialogElement = dialogRef.current
@@ -521,7 +524,7 @@ function SessionOverrideDialog({
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (mutation.isPending || !reason.trim()) return
+    if (mutation.isPending || !reason.trim() || invalidTimeRange) return
     mutation.mutate(
       mode === 'cancel'
         ? { version: session.version, reason, status: 'cancelled' }
@@ -595,9 +598,9 @@ function SessionOverrideDialog({
                 />
               </FormField>
               <FormField label="Tentor" htmlFor="override-tutor">
-                <select
+                <Select
                   id="override-tutor"
-                  className="h-11 w-full rounded-md border border-input bg-[var(--color-surface)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  required
                   value={tutor}
                   onChange={(event) => setTutor(event.target.value)}
                 >
@@ -609,34 +612,48 @@ function SessionOverrideDialog({
                         {item.name}
                       </option>
                     ))}
-                </select>
+                </Select>
               </FormField>
               <FormField label="Jam mulai" htmlFor="override-start">
-                <Input
+                <ScheduleTimeSelect
                   id="override-start"
                   required
-                  type="time"
                   value={start}
+                  aria-invalid={invalidTimeRange}
+                  aria-describedby={
+                    invalidTimeRange ? 'session-override-time-error' : undefined
+                  }
                   onChange={(event) => setStart(event.target.value)}
                 />
               </FormField>
               <FormField label="Jam selesai" htmlFor="override-end">
-                <Input
+                <ScheduleTimeSelect
                   id="override-end"
                   required
-                  type="time"
                   value={end}
+                  aria-invalid={invalidTimeRange}
+                  aria-describedby={
+                    invalidTimeRange ? 'session-override-time-error' : undefined
+                  }
                   onChange={(event) => setEnd(event.target.value)}
                 />
               </FormField>
+              {invalidTimeRange ? (
+                <p
+                  id="session-override-time-error"
+                  role="alert"
+                  className="text-sm text-destructive sm:col-span-2"
+                >
+                  Jam selesai harus setelah jam mulai.
+                </p>
+              ) : null}
               <FormField
                 label="Ruangan"
                 htmlFor="override-room"
                 className="sm:col-span-2"
               >
-                <select
+                <Select
                   id="override-room"
-                  className="h-11 w-full rounded-md border border-input bg-[var(--color-surface)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   value={room}
                   onChange={(event) => setRoom(event.target.value)}
                 >
@@ -647,10 +664,10 @@ function SessionOverrideDialog({
                     .filter((item) => item.id !== session.roomId)
                     .map((item) => (
                       <option key={item.id} value={item.id}>
-                        {item.name} · {item.capacity} siswa
+                        {item.name}
                       </option>
                     ))}
-                </select>
+                </Select>
               </FormField>
             </>
           ) : null}
@@ -693,7 +710,7 @@ function SessionOverrideDialog({
             type="submit"
             size="lg"
             variant={mode === 'cancel' ? 'destructive' : 'default'}
-            disabled={mutation.isPending || !reason.trim()}
+            disabled={mutation.isPending || !reason.trim() || invalidTimeRange}
           >
             {mutation.isPending ? 'Menyimpan...' : title}
           </Button>

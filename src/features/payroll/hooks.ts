@@ -8,7 +8,6 @@ import {
   getPayrolls,
   getPayrollSummary,
   getPayrollSettings,
-  getPayrollPeriods,
   getPayrollTutors,
   type PayrollFilters,
 } from './api'
@@ -66,13 +65,6 @@ export function usePayrollSettings() {
   return useQuery({
     queryKey: [...payrollKey(), 'settings'],
     queryFn: ({ signal }) => getPayrollSettings(signal),
-  })
-}
-export function usePayrollPeriods() {
-  return useQuery({
-    queryKey: [...payrollKey(), 'periods'],
-    queryFn: ({ signal }) => getPayrollPeriods(signal),
-    refetchInterval: 60_000,
   })
 }
 export function usePayrollTutors(search: string, page = 1) {

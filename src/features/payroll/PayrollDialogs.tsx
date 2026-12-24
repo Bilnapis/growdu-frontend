@@ -1,10 +1,10 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { InfoIcon, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Select } from '@/components/ui/select'
-import { DebouncedSearchInput } from '@/components/ui/debounced-search-input'
+import { TablePagination } from '@/components/ui/table-pagination'
 import {
   Dialog,
   DialogBody,
@@ -22,12 +22,9 @@ import {
   type PayrollSettings,
   type PayrollPeriod,
   type AdjustmentInput,
+  type TutorOptions,
 } from './api'
-import {
-  usePayrollMutation,
-  usePayrollPeriods,
-  usePayrollTutors,
-} from './hooks'
+import { usePayrollMutation, usePayrollTutors } from './hooks'
 import { dateLabel, decimalMinor, rangeLabel, rupiah, todayWib } from './format'
 import { PayrollBadge, PayrollError } from './PayrollShared'
 
@@ -217,36 +214,107 @@ export function PayrollSettingsDialog({
     </Dialog>
   )
 }
-function manualPeriodPreview(
-  month: string,
-  payday: number,
-  periods: PayrollPeriod[],
-) {
-  const existing = periods.find((p) => p.startDate === `${month}-01`)
-  if (existing) return existing
-  const year = Number(month.slice(0, 4))
-  const monthNumber = Number(month.slice(5, 7))
-  const endDate = new Date(Date.UTC(year, monthNumber, 0))
-    .toISOString()
-    .slice(0, 10)
-  const lastPayDay = new Date(Date.UTC(year, monthNumber + 1, 0)).getUTCDate()
-  const payDate = new Date(
-    Date.UTC(year, monthNumber, Math.min(payday, lastPayDay)),
-  )
-    .toISOString()
-    .slice(0, 10)
-  return { startDate: `${month}-01`, endDate, payDate }
+
+type PayrollTutor = TutorOptions['data'][number]
+
+function payrollTutorLabel(tutor: PayrollTutor) {
+  const status = tutor.status === 'inactive' ? ' (Nonaktif)' : ''
+  const rate = Number(tutor.sessionRate)
+    ? `${rupiah(tutor.sessionRate)}/sesi`
+    : 'Tarif belum diatur'
+  return `${tutor.name}${status} · ${rate}`
 }
+
+function PayrollTutorSelector({
+  selected,
+  onSelect,
+  disabled,
+}: {
+  selected: PayrollTutor | null
+  onSelect: (tutor: PayrollTutor | null) => void
+  disabled: boolean
+}) {
+  const [search, setSearch] = useState('')
+  const [filters, setFilters] = useState({ search: '', page: 1 })
+  const query = usePayrollTutors(filters.search, filters.page)
+  const tutors = query.isError ? [] : (query.data?.data ?? [])
+  const searchPending = search.trim() !== filters.search
+
+  useEffect(() => {
+    if (!searchPending) return
+    const timer = window.setTimeout(() => {
+      setFilters({ search: search.trim(), page: 1 })
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [search, searchPending])
+
+  return (
+    <fieldset disabled={disabled} className="grid min-w-0 gap-2 text-[13px]">
+      <label className="font-semibold" htmlFor="generate-payroll-tutor">
+        Tentor
+      </label>
+      <Select
+        id="generate-payroll-tutor"
+        required
+        disabled={disabled}
+        value={selected?.id ?? ''}
+        search={{
+          placeholder: 'Cari nama tentor...',
+          onChange: setSearch,
+          loading: searchPending || query.isPending,
+          emptyContent: query.isError ? (
+            <PayrollError
+              error={query.error}
+              retrySize="lg"
+              retry={() => void query.refetch()}
+            />
+          ) : (
+            <p role="status" className="px-3 py-2 text-muted-foreground">
+              Tidak ada tentor yang cocok.
+            </p>
+          ),
+        }}
+        onChange={(event) =>
+          onSelect(tutors.find(({ id }) => id === event.target.value) ?? null)
+        }
+      >
+        <option value="" hidden>
+          Pilih tentor
+        </option>
+        {selected && !tutors.some(({ id }) => id === selected.id) ? (
+          <option value={selected.id} hidden>
+            {payrollTutorLabel(selected)}
+          </option>
+        ) : null}
+        {tutors.map((tutor) => (
+          <option key={tutor.id} value={tutor.id}>
+            {payrollTutorLabel(tutor)}
+          </option>
+        ))}
+      </Select>
+      {!searchPending &&
+      !query.isError &&
+      query.data &&
+      query.data.meta.totalPages > 1 ? (
+        <TablePagination
+          buttonSize="lg"
+          meta={query.data.meta}
+          itemLabel="tentor"
+          ariaLabel="Halaman pilihan tentor"
+          onPageChange={(page) => setFilters((current) => ({ ...current, page }))}
+        />
+      ) : null}
+    </fieldset>
+  )
+}
+
 export function GeneratePayrollDialog({
-  settings,
   onClose,
   onGenerated,
 }: {
   onClose: () => void
   onGenerated: (message: string) => void
-  settings: PayrollSettings
 }) {
-  const periods = usePayrollPeriods()
   const today = todayWib()
   const lastClosedMonth = new Date(
     Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, 0),
@@ -254,24 +322,22 @@ export function GeneratePayrollDialog({
     .toISOString()
     .slice(0, 7)
   const [sessionMonth, setSessionMonth] = useState(lastClosedMonth)
-  const [scope, setScope] = useState('all')
-  const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
-  const [tutorId, setTutorId] = useState('')
-  const tutors = usePayrollTutors(search, page)
+  const [scope, setScope] = useState<'all' | 'one'>('all')
+  const [selectedTutor, setSelectedTutor] = useState<PayrollTutor | null>(null)
+  const tutorId = scope === 'one' ? selectedTutor?.id : undefined
   const validMonth =
     /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(sessionMonth) &&
     sessionMonth <= lastClosedMonth
-  const preview =
-    validMonth && periods.data
-      ? manualPeriodPreview(sessionMonth, settings.payday, periods.data)
-      : null
   const mutation = usePayrollMutation(generatePayroll)
+  const canSubmit =
+    validMonth &&
+    (scope !== 'one' || Boolean(tutorId)) &&
+    !mutation.isPending
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (!validMonth || !preview || mutation.isPending) return
+    if (!canSubmit) return
     mutation.mutate(
-      { sessionMonth, ...(scope === 'one' ? { tutorId } : {}) },
+      { sessionMonth, ...(tutorId ? { tutorId } : {}) },
       {
         onSuccess: (result) => {
           if (result.created === 0) return
@@ -285,7 +351,6 @@ export function GeneratePayrollDialog({
   }
   return (
     <Dialog
-      className="[container-type:inline-size]"
       title="Buat Penggajian"
       size="medium"
       isPending={mutation.isPending}
@@ -298,143 +363,69 @@ export function GeneratePayrollDialog({
               title="Periode Penggajian"
               description="Pilih bulan sesi mengajar yang akan dihitung."
             >
-              {periods.isPending ? (
-                <p role="status">Memuat periode...</p>
-              ) : periods.isError ? (
-                <PayrollError
-                  error={periods.error}
-                  retrySize="lg"
-                  retry={() => void periods.refetch()}
+              <div className="grid min-w-0 gap-2 text-[13px] [&_label]:font-semibold">
+                <label htmlFor="generate-payroll-month">
+                  Pilih Periode Penggajian
+                </label>
+                <Input
+                  id="generate-payroll-month"
+                  type="month"
+                  required
+                  min="1000-01"
+                  max={lastClosedMonth}
+                  value={sessionMonth}
+                  disabled={mutation.isPending}
+                  aria-invalid={!validMonth}
+                  aria-describedby={
+                    !validMonth ? 'generate-payroll-month-help' : undefined
+                  }
+                  onChange={(event) => setSessionMonth(event.target.value)}
                 />
-              ) : (
-                <div className="grid min-w-0 gap-2 text-[13px] [&_label]:font-semibold">
-                  <label htmlFor="generate-payroll-month">
-                    Pilih Periode Penggajian
-                  </label>
-                  <Input
-                    id="generate-payroll-month"
-                    type="month"
-                    required
-                    min="1000-01"
-                    max={lastClosedMonth}
-                    value={sessionMonth}
-                    disabled={mutation.isPending}
-                    aria-invalid={!validMonth}
-                    aria-describedby="generate-payroll-month-help"
-                    onChange={(event) => setSessionMonth(event.target.value)}
-                  />
-                  {!validMonth ? (
-                    <p
-                      role="alert"
-                      className="text-xs text-[var(--color-danger)]"
-                    >
-                      Pilih bulan sebelum bulan berjalan.
-                    </p>
-                  ) : null}
-                  {preview ? (
-                    <PayrollPeriodPreview
-                      title="Preview periode penggajian"
-                      period={preview}
-                    />
-                  ) : null}
-                </div>
-              )}
+                {!validMonth ? (
+                  <p
+                    id="generate-payroll-month-help"
+                    role="alert"
+                    className="text-xs text-[var(--color-danger)]"
+                  >
+                    Pilih bulan sebelum bulan berjalan.
+                  </p>
+                ) : null}
+              </div>
             </FormSection>
             <FormSection
               title="Penerima Penggajian"
               description="Buat penggajian untuk semua tentor atau satu tentor tertentu."
             >
               <div className="space-y-3.5">
-                <div className="grid min-w-0 gap-2 text-[13px] [&_label]:font-semibold [&_p]:text-xs [&_p]:text-muted-foreground">
-                  <label htmlFor="payroll-scope">Penerima penggajian</label>
-                  <Select
-                    id="payroll-scope"
-                    value={scope}
-                    disabled={mutation.isPending}
-                    onChange={(e) => setScope(e.target.value)}
-                  >
-                    <option value="all">
-                      Semua tentor dengan presensi tersimpan
-                    </option>
-                    <option value="one">Pilih satu tentor</option>
-                  </Select>
-                </div>
-                {scope === 'one' ? (
-                  <div className="space-y-3">
-                    <DebouncedSearchInput
-                      aria-label="Cari tentor"
-                      placeholder="Cari nama tentor..."
-                      value={search}
-                      onSearch={(value) => {
-                        setSearch(value)
-                        setPage(1)
-                        setTutorId('')
-                      }}
+                <fieldset disabled={mutation.isPending} className="space-y-3">
+                  <legend className="sr-only">Penerima penggajian</legend>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="payroll-scope"
+                      value="all"
+                      checked={scope === 'all'}
+                      onChange={() => setScope('all')}
                     />
-                    {tutors.isError ? (
-                      <PayrollError
-                        error={tutors.error}
-                        retrySize="lg"
-                        retry={() => void tutors.refetch()}
-                      />
-                    ) : (
-                      <div className="grid min-w-0 gap-2 text-[13px] [&_label]:font-semibold [&_p]:text-xs [&_p]:text-muted-foreground">
-                        <label htmlFor="generate-payroll-tutor">Tentor</label>
-                        <Select
-                          id="generate-payroll-tutor"
-                          required
-                          value={tutorId}
-                          disabled={tutors.isPending || mutation.isPending}
-                          onChange={(e) => setTutorId(e.target.value)}
-                        >
-                          <option value="">
-                            {tutors.isPending
-                              ? 'Memuat tentor...'
-                              : 'Pilih tentor'}
-                          </option>
-                          {tutors.data?.data.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.name}
-                              {t.status === 'inactive'
-                                ? ' (Nonaktif)'
-                                : ''} ·{' '}
-                              {Number(t.sessionRate)
-                                ? `${rupiah(t.sessionRate)}/sesi`
-                                : 'Tarif belum diatur'}
-                            </option>
-                          ))}
-                        </Select>
-                      </div>
-                    )}
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        size="lg"
-                        variant="outline"
-                        disabled={page <= 1 || mutation.isPending}
-                        onClick={() => {
-                          setPage((p) => p - 1)
-                          setTutorId('')
-                        }}
-                      >
-                        Sebelumnya
-                      </Button>
-                      <Button
-                        size="lg"
-                        variant="outline"
-                        disabled={
-                          !tutors.data ||
-                          page >= tutors.data.meta.totalPages ||
-                          mutation.isPending
-                        }
-                        onClick={() => {
-                          setPage((p) => p + 1)
-                          setTutorId('')
-                        }}
-                      >
-                        Berikutnya
-                      </Button>
-                    </div>
-                  </div>
+                    Semua tentor dengan presensi tersimpan
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="payroll-scope"
+                      value="one"
+                      checked={scope === 'one'}
+                      onChange={() => setScope('one')}
+                    />
+                    Pilih satu tentor
+                  </label>
+                </fieldset>
+                {scope === 'one' ? (
+                  <PayrollTutorSelector
+                    selected={selectedTutor}
+                    onSelect={setSelectedTutor}
+                    disabled={mutation.isPending}
+                  />
                 ) : null}
                 <p className="text-xs text-muted-foreground">
                   Penggajian yang sudah tersedia tidak ditimpa. Gunakan Perbarui
@@ -484,13 +475,7 @@ export function GeneratePayrollDialog({
           </DialogButton>
           <DialogButton
             type="submit"
-            disabled={
-              !validMonth ||
-              !preview ||
-              periods.isError ||
-              (scope === 'one' && !tutorId) ||
-              mutation.isPending
-            }
+            disabled={!canSubmit}
           >
             {mutation.isPending ? 'Membuat...' : 'Buat Penggajian'}
           </DialogButton>
