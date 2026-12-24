@@ -244,7 +244,7 @@ function UserEditor({ user, onClose }: { user: ManagedUser; onClose: () => void 
             <span className="text-xs font-bold uppercase tracking-wider text-primary-text">Pengaturan pengguna</span>
             <h2 id="user-editor-title" className="mt-1 text-xl font-semibold">{user.email}</h2>
           </div>
-          <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Tutup pengaturan pengguna">
+          <Button type="button" variant="ghost" size="lg" className="w-11 shrink-0 px-0" onClick={onClose} aria-label="Tutup pengaturan pengguna">
             <X className="h-5 w-5" aria-hidden="true" />
           </Button>
         </div>
@@ -261,7 +261,7 @@ function UserEditor({ user, onClose }: { user: ManagedUser; onClose: () => void 
               <option value="inactive">Nonaktif</option>
             </select>
           </div>
-          <Button type="submit" disabled={isPending}>{updateMutation.isPending ? 'Menyimpan...' : 'Simpan perubahan'}</Button>
+          <Button type="submit" size="lg" disabled={isPending}>{updateMutation.isPending ? 'Menyimpan...' : 'Simpan perubahan'}</Button>
         </form>
 
         <div className="mt-8 border-t pt-6">
@@ -275,7 +275,7 @@ function UserEditor({ user, onClose }: { user: ManagedUser; onClose: () => void 
           <form className="mt-4 flex flex-col gap-3 sm:flex-row" onSubmit={handleResetPassword}>
             <Label htmlFor="reset-password" className="sr-only">Kata sandi baru</Label>
             <Input id="reset-password" name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" placeholder="Kata sandi baru" required disabled={isPending} />
-            <Button type="submit" variant="outline" className="shrink-0" disabled={isPending}>{resetPasswordMutation.isPending ? 'Mereset...' : 'Reset kata sandi'}</Button>
+            <Button type="submit" size="lg" variant="outline" className="shrink-0" disabled={isPending}>{resetPasswordMutation.isPending ? 'Mereset...' : 'Reset kata sandi'}</Button>
           </form>
         </div>
 

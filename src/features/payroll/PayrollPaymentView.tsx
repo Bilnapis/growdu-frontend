@@ -48,6 +48,7 @@ export function PayrollPaymentDialog({
         ) : query.isError ? (
           <PayrollError
             error={query.error}
+            retrySize="lg"
             retry={() => void query.refetch()}
           />
         ) : query.data?.status === 'paid' ? (

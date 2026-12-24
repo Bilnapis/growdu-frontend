@@ -132,13 +132,14 @@ function FilterDialog({
             {children.isError ? (
               <p className="text-xs" role="alert">
                 Daftar anak gagal dimuat.{' '}
-                <button
+                <Button
                   type="button"
-                  className="underline"
+                  size="lg"
+                  variant="link"
                   onClick={() => void children.refetch()}
                 >
                   Coba lagi
-                </button>
+                </Button>
               </p>
             ) : null}
             {kind === 'schedule' ? (
@@ -231,6 +232,7 @@ function FilterDialog({
         <DialogFooter>
           <Button
             type="button"
+            size="lg"
             variant="outline"
             onClick={() => {
               setStudentId('')
@@ -244,6 +246,7 @@ function FilterDialog({
           </Button>
           <Button
             type="submit"
+            size="lg"
             disabled={children.isPending || children.isError}
           >
             Terapkan Filter

@@ -161,7 +161,7 @@ export function TableRowActions({
               {actions.map((action) => {
                 const Icon = action.icon
                 const className = cn(
-                  'flex w-full items-center justify-center gap-2 rounded-md border bg-[var(--color-surface)] px-4 py-2 text-center text-[13px] font-semibold leading-[1.3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+                  'flex w-full items-center justify-center gap-2 rounded-full border bg-[var(--color-surface)] px-4 py-2 text-center text-[13px] font-semibold leading-[1.3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
                   actionTones[action.tone ?? 'neutral'],
                 )
                 const content = (

@@ -452,7 +452,11 @@ function InvoiceStudentSelector({
           Memuat siswa...
         </p>
       ) : query.isError ? (
-        <InvoiceError error={query.error} retry={() => void query.refetch()} />
+        <InvoiceError
+          error={query.error}
+          retrySize="lg"
+          retry={() => void query.refetch()}
+        />
       ) : (
         <>
           <label className="sr-only" htmlFor="generation-student">
@@ -488,6 +492,7 @@ function InvoiceStudentSelector({
           </Select>
           {query.data.meta.total > 0 ? (
             <TablePagination
+              buttonSize="lg"
               meta={query.data.meta}
               itemLabel="siswa"
               ariaLabel="Halaman pilihan siswa"
@@ -613,7 +618,7 @@ export function EditInvoiceDialog({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                size="lg"
                 disabled={adjustments.length >= 99}
                 onClick={() =>
                   setAdjustments((previous) => [
@@ -688,7 +693,8 @@ export function EditInvoiceDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  size="icon"
+                  size="lg"
+                  className="w-11 shrink-0 px-0"
                   aria-label={`Hapus ${item.description || 'item tambahan'}`}
                   onClick={() =>
                     setAdjustments((previous) =>

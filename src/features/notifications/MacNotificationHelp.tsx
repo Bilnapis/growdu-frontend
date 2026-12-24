@@ -52,7 +52,7 @@ export function MacNotificationHelp() {
               Lihat panduan Apple
               <span className="sr-only"> (dibuka di tab baru)</span>
             </a>
-            <Button className="w-full" onClick={() => setOpen(false)}>
+            <Button size="lg" className="w-full" onClick={() => setOpen(false)}>
               Mengerti
             </Button>
           </DialogBody>

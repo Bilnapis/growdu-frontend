@@ -571,7 +571,8 @@ function SessionOverrideDialog({
           </div>
           <Button
             type="button"
-            size="icon"
+            size="lg"
+            className="w-11 shrink-0 px-0"
             variant="ghost"
             aria-label="Tutup dialog"
             disabled={mutation.isPending}
@@ -678,9 +679,10 @@ function SessionOverrideDialog({
           ) : null}
         </div>
 
-        <div className="flex justify-end gap-2 border-t px-5 py-4">
+        <div className="flex flex-wrap justify-end gap-2 border-t px-5 py-4">
           <Button
             type="button"
+            size="lg"
             variant="outline"
             disabled={mutation.isPending}
             onClick={onClose}
@@ -689,6 +691,7 @@ function SessionOverrideDialog({
           </Button>
           <Button
             type="submit"
+            size="lg"
             variant={mode === 'cancel' ? 'destructive' : 'default'}
             disabled={mutation.isPending || !reason.trim()}
           >

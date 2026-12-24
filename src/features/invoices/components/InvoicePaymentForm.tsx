@@ -51,6 +51,7 @@ export function InvoicePaymentDialog({
         ) : query.isError || !query.data ? (
           <InvoiceError
             error={query.error}
+            retrySize="lg"
             retry={() => void query.refetch()}
           />
         ) : query.data.status === 'paid' ? (
@@ -63,7 +64,7 @@ export function InvoicePaymentDialog({
               Bukti pembayaran sedang diverifikasi. Periksa bukti pada detail
               invoice untuk menyetujui atau menolaknya.
             </p>
-            <Button asChild>
+            <Button size="lg" asChild>
               <Link to={`/invoices/${id}?action=verify`} onClick={onClose}>
                 Periksa bukti pembayaran
               </Link>
@@ -233,7 +234,7 @@ function InvoicePaymentForm({
                 <Button
                   type="button"
                   variant="link"
-                  size="sm"
+                  size="lg"
                   className="justify-self-start px-0"
                   onClick={() => {
                     setFile(null)

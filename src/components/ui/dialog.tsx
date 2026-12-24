@@ -133,8 +133,8 @@ export function Dialog({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
-            className="shrink-0"
+            size="lg"
+            className="w-11 px-0 shrink-0"
             disabled={isPending}
             aria-label="Tutup dialog"
             onClick={onDismiss}
@@ -198,8 +198,8 @@ export function DialogButton({
     <Button
       {...props}
       type={type}
-      size="sm"
-      className="px-4 text-[13px] font-semibold"
+      size="lg"
+      className="text-[13px] font-semibold"
     />
   )
 }

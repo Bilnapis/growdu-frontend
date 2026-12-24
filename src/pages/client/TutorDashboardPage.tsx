@@ -74,7 +74,7 @@ export function TutorDashboardPage() {
               <Link
                 key={label}
                 to={to}
-                className="flex h-[76px] flex-col items-center justify-center gap-[7px] rounded-[10px] bg-card text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-[76px] flex-col items-center justify-center gap-[7px] rounded-full bg-card text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Icon
                   className="h-5 w-5 text-primary-text"

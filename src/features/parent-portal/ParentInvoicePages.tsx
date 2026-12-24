@@ -157,8 +157,8 @@ function PaymentSubmissionDialog({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="shrink-0"
+                size="lg"
+                className="w-11 px-0 shrink-0"
                 aria-label="Salin nomor rekening"
                 title="Salin nomor rekening"
                 disabled={
@@ -248,6 +248,7 @@ function PaymentSubmissionDialog({
           </form>
         </ParentPanel>
         <Button
+          size="lg"
           type="submit"
           form={formId}
           className="w-full"

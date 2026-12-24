@@ -44,15 +44,17 @@ export function PayrollPanel({
 export function PayrollError({
   error,
   retry,
+  retrySize = 'sm',
 }: {
   error: unknown
   retry?: () => void
+  retrySize?: 'sm' | 'lg'
 }) {
   return (
     <div role="alert" className="payroll-feedback">
       <p>{payrollError(error)}</p>
       {retry ? (
-        <Button variant="outline" size="sm" onClick={retry}>
+        <Button variant="outline" size={retrySize} onClick={retry}>
           Muat ulang
         </Button>
       ) : null}

@@ -156,12 +156,18 @@ export function LogoCropDialog({
           </p>
         ) : null}
 
-        <div className="mt-6 flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={onCancel}>
+        <div className="mt-6 flex flex-wrap justify-end gap-3">
+          <Button
+            type="button"
+            size="lg"
+            variant="outline"
+            onClick={onCancel}
+          >
             Batal
           </Button>
           <Button
             type="button"
+            size="lg"
             disabled={!croppedAreaPixels || isPending}
             onClick={() => void handleComplete()}
           >

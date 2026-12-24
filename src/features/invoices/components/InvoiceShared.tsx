@@ -48,15 +48,17 @@ export function InvoicePanel({
 export function InvoiceError({
   error,
   retry,
+  retrySize = 'sm',
 }: {
   error: unknown
   retry?: () => void
+  retrySize?: 'sm' | 'lg'
 }) {
   return (
     <div className="invoice-feedback" role="alert">
       <p>{invoiceError(error)}</p>
       {retry ? (
-        <Button type="button" variant="outline" size="sm" onClick={retry}>
+        <Button type="button" variant="outline" size={retrySize} onClick={retry}>
           Muat ulang
         </Button>
       ) : null}

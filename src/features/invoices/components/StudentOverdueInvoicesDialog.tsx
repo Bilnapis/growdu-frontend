@@ -41,6 +41,7 @@ export function StudentOverdueInvoicesDialog({
         {query.isError ? (
           <InvoiceError
             error={query.error}
+            retrySize="lg"
             retry={() => void query.refetch()}
           />
         ) : data?.meta.total === 0 ? (
@@ -135,6 +136,7 @@ export function StudentOverdueInvoicesDialog({
             </div>
             {data && data.meta.totalPages > 1 ? (
               <TablePagination
+                buttonSize="lg"
                 meta={data.meta}
                 itemLabel="tagihan"
                 ariaLabel="Halaman tunggakan SPP"

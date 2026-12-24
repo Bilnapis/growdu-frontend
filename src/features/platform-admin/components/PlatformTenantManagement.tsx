@@ -437,7 +437,8 @@ function TenantFormDialog({
             <Button
               type="button"
               variant="ghost"
-              size="icon"
+              size="lg"
+              className="w-11 shrink-0 px-0"
               onClick={onClose}
               disabled={isPending}
               aria-label="Tutup form bimbel"
@@ -587,6 +588,7 @@ function TenantFormDialog({
             <div className="flex justify-end pt-2">
               <Button
                 type="submit"
+                size="lg"
                 disabled={
                   isPending ||
                   ownersQuery.isPending ||

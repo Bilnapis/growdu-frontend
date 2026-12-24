@@ -113,7 +113,7 @@ export function PayrollSettingsDialog({
   return (
     <Dialog
       id="payroll-settings-dialog"
-      className="[container-type:inline-size] [&>header]:items-start [&_button]:h-auto [&_button]:min-h-9 [&_button]:whitespace-normal [&_button]:[overflow-wrap:anywhere] [&_button]:transition-[background-color,opacity] [&_button]:duration-[120ms] [&_button]:ease-out [&>header_button]:min-w-10 motion-safe:[&_footer_button]:transition-[background-color,opacity,scale] motion-safe:[&_footer_button]:duration-[120ms,120ms,150ms] motion-safe:[&_footer_button:not(:disabled):active]:[scale:0.96] [@media_(hover:none)]:[&_button:hover]:bg-[var(--color-bg)] [@media_(hover:none)]:[&_button:hover]:text-foreground [@media_(hover:none)]:[&_button[type=submit]:hover]:bg-primary [@media_(hover:none)]:[&_button[type=submit]:hover]:text-primary-foreground"
+      className="[container-type:inline-size] [&>header]:items-start [&_button]:whitespace-normal [&_button]:[overflow-wrap:anywhere] [&_button]:transition-[background-color,opacity] [&_button]:duration-[120ms] [&_button]:ease-out [&>header_button]:min-w-10 motion-safe:[&_footer_button]:transition-[background-color,opacity,scale] motion-safe:[&_footer_button]:duration-[120ms,120ms,150ms] motion-safe:[&_footer_button:not(:disabled):active]:[scale:0.96] [@media_(hover:none)]:[&_button:hover]:bg-[var(--color-bg)] [@media_(hover:none)]:[&_button:hover]:text-foreground [@media_(hover:none)]:[&_button[type=submit]:hover]:bg-primary [@media_(hover:none)]:[&_button[type=submit]:hover]:text-primary-foreground"
       title="Pengaturan Penggajian"
       size="medium"
       isPending={mutation.isPending}
@@ -303,6 +303,7 @@ export function GeneratePayrollDialog({
               ) : periods.isError ? (
                 <PayrollError
                   error={periods.error}
+                  retrySize="lg"
                   retry={() => void periods.refetch()}
                 />
               ) : (
@@ -373,6 +374,7 @@ export function GeneratePayrollDialog({
                     {tutors.isError ? (
                       <PayrollError
                         error={tutors.error}
+                        retrySize="lg"
                         retry={() => void tutors.refetch()}
                       />
                     ) : (
@@ -406,7 +408,7 @@ export function GeneratePayrollDialog({
                     )}
                     <div className="flex flex-wrap items-center gap-2">
                       <Button
-                        size="sm"
+                        size="lg"
                         variant="outline"
                         disabled={page <= 1 || mutation.isPending}
                         onClick={() => {
@@ -417,7 +419,7 @@ export function GeneratePayrollDialog({
                         Sebelumnya
                       </Button>
                       <Button
-                        size="sm"
+                        size="lg"
                         variant="outline"
                         disabled={
                           !tutors.data ||
@@ -692,7 +694,7 @@ export function EditPayrollDialog({
               action={
                 <Button
                   type="button"
-                  size="sm"
+                  size="lg"
                   variant="outline"
                   className="shrink-0 self-end sm:self-auto"
                   disabled={extras.length >= 100}
@@ -786,8 +788,8 @@ export function EditPayrollDialog({
                   <Button
                     type="button"
                     variant="outline"
-                    size="icon"
-                    className="h-11 w-11 self-end"
+                    size="lg"
+                    className="w-11 px-0 self-end"
                     aria-label={`Hapus item ${index + 1}`}
                     onClick={() =>
                       setExtras((values) =>

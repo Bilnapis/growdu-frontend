@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Keep buttons pill-shaped while preserving Select combobox field styles. */
+:root
+  :is(
+    button:not([role='combobox']),
+    [role='button'],
+    [data-slot='button'],
+    input[type='button'],
+    input[type='submit'],
+    input[type='reset']
+  ) {
+  border-radius: var(--radius-full);
+}
+
 @layer base {
   * {
     @apply border-border;

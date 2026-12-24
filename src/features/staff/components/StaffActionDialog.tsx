@@ -87,7 +87,8 @@ function StaffStatusDialog({
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="lg"
+          className="w-11 shrink-0 px-0"
           disabled={mutation.isPending}
           onClick={onClose}
           aria-label="Tutup dialog"
@@ -114,7 +115,12 @@ function StaffStatusDialog({
             ))}
           </dl>
           <footer className="mt-6 flex justify-end">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button
+              type="button"
+              size="lg"
+              variant="outline"
+              onClick={onClose}
+            >
               Tutup
             </Button>
           </footer>
@@ -132,9 +138,10 @@ function StaffStatusDialog({
               {error}
             </p>
           ) : null}
-          <footer className="mt-6 flex justify-end gap-2">
+          <footer className="mt-6 flex flex-wrap justify-end gap-2">
             <Button
               type="button"
+              size="lg"
               variant="outline"
               disabled={mutation.isPending}
               onClick={onClose}
@@ -143,6 +150,7 @@ function StaffStatusDialog({
             </Button>
             <Button
               type="submit"
+              size="lg"
               variant={staff.status === 'active' ? 'destructive' : 'default'}
               disabled={mutation.isPending}
             >

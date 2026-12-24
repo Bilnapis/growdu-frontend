@@ -39,10 +39,12 @@ export function SessionAttendanceFields({
   students,
   disabled,
   onChange,
+  bulkActionSize = 'sm',
 }: {
   students: SessionStudent[]
   disabled: boolean
   onChange: (students: SessionStudent[]) => void
+  bulkActionSize?: 'sm' | 'lg'
 }) {
   const groupId = useId()
 
@@ -66,8 +68,12 @@ export function SessionAttendanceFields({
         <Button
           type="button"
           variant="outline"
-          size="sm"
-          className="h-[34px] px-4 text-[13px] font-semibold"
+          size={bulkActionSize}
+          className={
+            bulkActionSize === 'lg'
+              ? 'text-[13px] font-semibold'
+              : 'h-[34px] px-4 text-[13px] font-semibold'
+          }
           disabled={disabled || !students.length}
           onClick={() =>
             onChange(
@@ -115,7 +121,7 @@ export function SessionAttendanceFields({
                 <label
                   key={option.value}
                   className={
-                    'flex min-h-[26px] cursor-pointer items-center justify-center rounded-md border px-2 text-xs font-extrabold leading-[1.3] transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ' +
+                    'flex min-h-[26px] cursor-pointer items-center justify-center rounded-full border px-2 text-xs font-extrabold leading-[1.3] transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 ' +
                     (student.status === option.value
                       ? option.selectedClassName
                       : 'border-input bg-card text-muted-foreground hover:bg-accent')

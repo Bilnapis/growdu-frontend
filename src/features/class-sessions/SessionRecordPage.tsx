@@ -320,15 +320,17 @@ export function SessionRecordForm({
             <Button
               autoFocus
               type="button"
-              className="h-11 w-full text-[13px] font-semibold leading-[1.3]"
+              size="lg"
+              className="w-full text-[13px] font-semibold leading-[1.3]"
               onClick={() => blocker.state === 'blocked' && blocker.reset()}
             >
               Lanjutkan pengisian
             </Button>
             <Button
               type="button"
+              size="lg"
               variant="outline"
-              className="h-11 w-full bg-card text-[13px] font-semibold leading-[1.3] text-destructive hover:text-destructive"
+              className="w-full bg-card text-[13px] font-semibold leading-[1.3] text-destructive hover:text-destructive"
               onClick={() => blocker.state === 'blocked' && blocker.proceed()}
             >
               Keluar
@@ -362,6 +364,7 @@ export function SessionRecordForm({
           <Button
             autoFocus
             type="button"
+            size="lg"
             className="mt-5 w-full"
             onClick={() => {
               successDialog.current?.close()

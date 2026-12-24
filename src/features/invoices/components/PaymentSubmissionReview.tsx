@@ -253,6 +253,7 @@ function PaymentSubmissionReviewProof({
       ) : preview.isError ? (
         <InvoiceError
           error={preview.error}
+          retrySize="lg"
           retry={() => void preview.refetch()}
         />
       ) : (
@@ -293,8 +294,8 @@ function PaymentSubmissionProofImage({
       <Button
         asChild
         variant="outline"
-        size="icon"
-        className="absolute right-3 top-3 bg-card shadow-sm"
+        size="lg"
+        className="absolute right-3 top-3 w-11 bg-card px-0 shadow-sm"
       >
         <a
           ref={downloadLink}

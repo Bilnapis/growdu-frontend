@@ -377,7 +377,8 @@ function CreatePlatformUserDialog({ onClose }: { onClose: () => void }) {
             <Button
               type="button"
               variant="ghost"
-              size="icon"
+              size="lg"
+              className="w-11 shrink-0 px-0"
               onClick={onClose}
               aria-label="Tutup form tambah pengguna"
             >
@@ -513,6 +514,7 @@ function CreatePlatformUserDialog({ onClose }: { onClose: () => void }) {
             <div className="flex justify-end pt-2">
               <Button
                 type="submit"
+                size="lg"
                 disabled={
                   createMutation.isPending ||
                   (needsTenant &&
@@ -647,7 +649,8 @@ function PlatformUserEditor({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="lg"
+            className="w-11 shrink-0 px-0"
             onClick={onClose}
             aria-label="Tutup form edit pengguna"
           >
@@ -808,6 +811,7 @@ function PlatformUserEditor({
           <div className="flex justify-end pt-2">
             <Button
               type="submit"
+              size="lg"
               disabled={
                 isPending ||
                 (detail.role !== "owner" &&

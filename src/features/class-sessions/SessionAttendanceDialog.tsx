@@ -73,6 +73,7 @@ export function SessionAttendanceDialog({
         <DialogBody>
           <SessionAttendanceFields
             students={students}
+            bulkActionSize="lg"
             disabled={mutation.isPending || !canEdit}
             onChange={setStudents}
           />

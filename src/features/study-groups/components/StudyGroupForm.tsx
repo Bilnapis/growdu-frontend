@@ -718,9 +718,14 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
                   className="study-group-form__picker-message study-group-form__error"
                 >
                   Data siswa belum dapat dimuat.{' '}
-                  <button type="button" onClick={() => void students.refetch()}>
+                  <Button
+                    type="button"
+                    size="lg"
+                    variant="link"
+                    onClick={() => void students.refetch()}
+                  >
                     Coba lagi
-                  </button>
+                  </Button>
                 </p>
               ) : (
                 <div className="study-group-form__picker-table-wrap">

@@ -197,7 +197,7 @@ export function TenantIdentityForm({ tenant }: { tenant: OwnedTenant }) {
               >
                 PNG atau JPEG, resolusi optimal 300×300, maksimal 2 MB.
               </p>
-              <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-md border border-primary px-3 py-2 text-sm font-medium text-primary-text focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+              <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-full border border-primary px-3 py-2 text-sm font-medium text-primary-text focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
                 <Upload size={15} aria-hidden="true" /> Ubah Logo
                 <input
                   className="sr-only"

@@ -82,6 +82,7 @@ export function StaffEditDialog({
               {getStaffError(staffQuery.error)}
             </p>
             <Button
+              size="lg"
               type="button"
               variant="outline"
               onClick={() => void staffQuery.refetch()}

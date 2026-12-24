@@ -91,7 +91,7 @@ export function ParentDashboardPage() {
             <Link
               key={to}
               to={to}
-              className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border bg-card p-3 text-center text-xs font-bold shadow-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-full border bg-card p-3 text-center text-xs font-bold shadow-sm focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Icon className="text-primary-text" aria-hidden="true" />
               {label}

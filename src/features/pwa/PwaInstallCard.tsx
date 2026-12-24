@@ -113,7 +113,7 @@ export function PwaInstallCard() {
               Chrome pada Android atau Safari pada iPhone. GrowDu tetap dapat
               digunakan di browser.
             </p>
-            <Button className="w-full" onClick={() => setDialog(null)}>
+            <Button size="lg" className="w-full" onClick={() => setDialog(null)}>
               Mengerti
             </Button>
           </DialogBody>
@@ -128,10 +128,11 @@ export function PwaInstallCard() {
         >
           <DialogBody>
             <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="outline" onClick={() => setDialog(null)}>
+              <Button size="lg" variant="outline" onClick={() => setDialog(null)}>
                 Nanti
               </Button>
               <Button
+                size="lg"
                 disabled={mutations > 0 || !pwa.online || busy}
                 onClick={() => {
                   setDialog(null)
