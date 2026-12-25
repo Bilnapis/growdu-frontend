@@ -107,6 +107,8 @@ export function DashboardLayout() {
     user?.profileName?.trim() ||
     user?.email ||
     'Akun saya'
+  const onSwitchTenant =
+    user?.role === 'owner' ? () => void navigate('/bimbel/select') : undefined
 
   return (
     <div className="min-h-screen bg-background text-foreground lg:flex">
@@ -125,6 +127,7 @@ export function DashboardLayout() {
             accountName={accountName}
             isLoggingOut={logoutMutation.isPending}
             onLogout={() => logoutMutation.mutate()}
+            onSwitchTenant={onSwitchTenant}
             onEditProfile={(returnFocusSelector) =>
               setAccountDialog({ kind: 'profile', returnFocusSelector })
             }
@@ -161,6 +164,7 @@ export function DashboardLayout() {
             accountName={accountName}
             isLoggingOut={logoutMutation.isPending}
             onLogout={() => logoutMutation.mutate()}
+            onSwitchTenant={onSwitchTenant}
             onEditProfile={(returnFocusSelector) =>
               setAccountDialog({ kind: 'profile', returnFocusSelector })
             }

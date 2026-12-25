@@ -13,6 +13,7 @@ import {
   type StudyGroupFormOptions,
 } from '@/features/study-groups/api/study-groups-api'
 import { studentsQueryKey } from '@/features/students/hooks/use-students'
+import { tutorsQueryKey } from '@/features/tutors/hooks/use-tutors'
 export const studyGroupsQueryKey = ['study-groups'] as const
 
 export function useStudyGroupOptions<K extends keyof StudyGroupFormOptions>(kind: K) {
@@ -55,6 +56,7 @@ function useInvalidate() {
     Promise.all([
       client.invalidateQueries({ queryKey: studyGroupsQueryKey }),
       client.invalidateQueries({ queryKey: studentsQueryKey }),
+      client.invalidateQueries({ queryKey: tutorsQueryKey }),
       client.invalidateQueries({ queryKey: ['rooms'] }),
       client.invalidateQueries({ queryKey: ['class-sessions'] }),
       client.invalidateQueries({ queryKey: ['schedules'] }),

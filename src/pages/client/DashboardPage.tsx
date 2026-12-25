@@ -157,11 +157,7 @@ export function DashboardPage() {
         </div>
       </header>
 
-      <DashboardAnnouncements
-        audience="admin"
-        className="mt-[22px]"
-        hideWhenEmpty
-      />
+      <DashboardAnnouncements audience="admin" className="mt-[22px]" />
       <DashboardMetrics data={data} />
       {access.invoices && <DashboardRevenue year={month.slice(0, 4)} />}
 

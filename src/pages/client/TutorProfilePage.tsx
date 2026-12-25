@@ -17,7 +17,6 @@ export function TutorProfilePage() {
       profilePath="/tutor/profile"
       secondaryAction={{
         label: 'Ubah Data Rekening',
-        description: 'Kelola rekening untuk penggajian',
         icon: Landmark,
         to: '/tutor/profile/bank-account',
       }}

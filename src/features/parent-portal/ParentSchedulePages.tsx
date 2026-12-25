@@ -6,6 +6,8 @@ import {
   UsersRound,
   GraduationCap,
 } from 'lucide-react'
+import { MobileDashboardMenu } from '@/components/MobileDashboardMenu'
+import { sessionDateLabel } from '@/features/class-sessions/api'
 import { ScheduleCard } from '@/features/class-sessions/components/ScheduleCard'
 import { useParentFilters } from './use-parent-filters'
 import { Link, useParams } from 'react-router-dom'
@@ -78,27 +80,11 @@ export function ParentDashboardPage() {
           Halo, {user?.profileName || 'Orang tua'}!
         </h1>
         <p className="mt-1 text-xs text-muted-foreground">
-          Pantau jadwal, tagihan, dan perkembangan belajar anak.
+          <time dateTime={today}>{sessionDateLabel(today)}</time>
         </p>
       </div>
       <PushNotificationCard setup />
-      <section aria-labelledby="parent-menu-title">
-        <h2 id="parent-menu-title" className="mb-3 font-bold">
-          Menu
-        </h2>
-        <div className="grid grid-cols-3 gap-2">
-          {parentMenus.map(({ label, to, icon: Icon }) => (
-            <Link
-              key={to}
-              to={to}
-              className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-full border bg-card p-3 text-center text-xs font-bold shadow-sm focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Icon className="text-primary-text" aria-hidden="true" />
-              {label}
-            </Link>
-          ))}
-        </div>
-      </section>
+      <MobileDashboardMenu items={parentMenus} />
       <section aria-labelledby="parent-today-title">
         <div className="mb-3 flex items-center justify-between">
           <h2 id="parent-today-title" className="font-bold">

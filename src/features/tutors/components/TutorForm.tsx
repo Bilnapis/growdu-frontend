@@ -381,7 +381,7 @@ export function TutorForm({
                 />
                 <FormField
                   id="tutor-account-number"
-                  label="Nomor Rekening/  E-Wallet"
+                  label="Nomor Rekening / E-Wallet"
                   value={form.accountNumber}
                   required
                   error={
@@ -436,8 +436,8 @@ export function TutorForm({
             {isPending
               ? 'Menyimpan...'
               : tutor
-                ? 'Simpan Perubahan'
-                : 'Simpan Tentor'}
+                ? 'Menyimpan Perubahan'
+                : 'Simpan'}
           </DialogButton>
         </DialogFooter>
       </DialogForm>

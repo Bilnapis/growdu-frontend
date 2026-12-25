@@ -8,16 +8,14 @@ import { AnnouncementPagination } from './AnnouncementPagination'
 export function DashboardAnnouncements({
   audience,
   className,
-  hideWhenEmpty = false,
 }: {
   audience: 'admin' | 'tutor'
   className?: string
-  hideWhenEmpty?: boolean
 }) {
   const [page, setPage] = useState(1)
   const query = useAnnouncements({ page, limit: 5 }, true)
 
-  if (hideWhenEmpty && query.isSuccess && query.data.data.length === 0) {
+  if (query.isSuccess && query.data.meta.total === 0) {
     return null
   }
 
@@ -55,7 +53,7 @@ export function DashboardAnnouncements({
         </div>
       ) : !query.data?.data.length ? (
         <p className="rounded-lg border bg-card p-4 text-[13px] text-muted-foreground">
-          Belum ada pengumuman aktif.
+          Tidak ada pengumuman di halaman ini.
         </p>
       ) : (
         <div className="grid gap-3">

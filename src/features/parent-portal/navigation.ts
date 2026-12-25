@@ -4,9 +4,24 @@ export const parentProfilePath = '/parent/profile'
 export const parentChildrenPath = `${parentProfilePath}/children`
 
 export const parentMenus = [
-  { label: 'Jadwal', icon: CalendarDays, to: '/parent/sessions' },
-  { label: 'Invoice SPP', icon: ReceiptText, to: '/parent/invoices' },
-  { label: 'Laporan', icon: FileText, to: '/parent/reports' },
+  {
+    category: 'schedule',
+    label: 'Jadwal',
+    icon: CalendarDays,
+    to: '/parent/sessions',
+  },
+  {
+    category: 'invoices',
+    label: 'Invoice SPP',
+    icon: ReceiptText,
+    to: '/parent/invoices',
+  },
+  {
+    category: 'reports',
+    label: 'Laporan',
+    icon: FileText,
+    to: '/parent/reports',
+  },
 ] as const
 
 export const parentPageHeaders = [

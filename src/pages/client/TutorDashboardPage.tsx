@@ -1,26 +1,42 @@
 import { CalendarDays, FileText, UsersRound, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { MobileProfileLink } from '@/components/MobileProfileLink'
-import { NotificationBell } from '@/features/notifications/NotificationBell'
+import { MobileDashboardHeader } from '@/components/MobileDashboardHeader'
+import { MobileDashboardMenu } from '@/components/MobileDashboardMenu'
 
 import { TutorScheduleCard } from '@/features/tutor-dashboard/components/TutorScheduleCard'
-import { useSessions, todayInJakarta } from '@/features/class-sessions/api'
+import {
+  sessionDateLabel,
+  todayInJakarta,
+  useSessions,
+} from '@/features/class-sessions/api'
 import { getStoredAuthUser } from '@/lib/auth-session'
 import { DashboardAnnouncements } from '@/features/announcements/components/DashboardAnnouncements'
 
-const dateFormatter = new Intl.DateTimeFormat('id-ID', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'Asia/Jakarta',
-})
-
 const quickActions = [
-  { label: 'Jadwal', icon: CalendarDays, to: '/tutor/sessions' },
-  { label: 'Siswa', icon: UsersRound, to: '/tutor/students' },
-  { label: 'Laporan', icon: FileText, to: '/tutor/reports' },
-  { label: 'Slip Gaji', icon: Wallet, to: '/tutor/payroll' },
+  {
+    category: 'schedule',
+    label: 'Jadwal',
+    icon: CalendarDays,
+    to: '/tutor/sessions',
+  },
+  {
+    category: 'students',
+    label: 'Siswa',
+    icon: UsersRound,
+    to: '/tutor/students',
+  },
+  {
+    category: 'reports',
+    label: 'Laporan',
+    icon: FileText,
+    to: '/tutor/reports',
+  },
+  {
+    category: 'payroll',
+    label: 'Slip Gaji',
+    icon: Wallet,
+    to: '/tutor/payroll',
+  },
 ] as const
 
 function getFirstName(name: string | null) {
@@ -31,60 +47,31 @@ function getFirstName(name: string | null) {
 
 export function TutorDashboardPage() {
   const user = getStoredAuthUser()
-  const today = new Date()
+  const today = todayInJakarta()
   const schedulesQuery = useSessions({
     page: 1,
     limit: 100,
-    from: todayInJakarta(),
-    to: todayInJakarta(),
+    from: today,
+    to: today,
   })
   const greetingName = getFirstName(user?.profileName ?? null)
 
   return (
-    <main className="min-h-dvh bg-background pb-6 text-foreground">
-      <div className="mx-auto w-full max-w-[390px]">
-        <header className="sticky top-0 z-30 flex min-h-[72px] items-center justify-between gap-2.5 border-b bg-card p-5">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-base font-bold leading-[1.2]">
-              Selamat pagi, {greetingName}!
-            </h1>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {dateFormatter.format(today)}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-3">
-            <NotificationBell />
-            <MobileProfileLink to="/tutor/profile" label="Profil tentor" />
-          </div>
-        </header>
-
-        <div className="px-4">
-          <DashboardAnnouncements audience="tutor" />
+    <div className="mx-auto min-h-dvh w-full max-w-[390px] bg-background pb-6 text-foreground">
+      <MobileDashboardHeader audience="tutor" />
+      <main>
+        <div className="px-4 py-5">
+          <h1 className="text-lg font-bold">Selamat pagi, {greetingName}!</h1>
+          <p className="mt-1 text-xs text-muted-foreground">
+            <time dateTime={today}>{sessionDateLabel(today)}</time>
+          </p>
         </div>
 
-        <section
-          className="mt-[18px] px-4"
-          aria-labelledby="quick-actions-title"
-        >
-          <h2 id="quick-actions-title" className="text-[15px] font-bold">
-            Menu
-          </h2>
-          <div className="mt-3 grid grid-cols-2 gap-2.5">
-            {quickActions.map(({ label, icon: Icon, to }) => (
-              <Link
-                key={label}
-                to={to}
-                className="flex h-[76px] flex-col items-center justify-center gap-[7px] rounded-full bg-card text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Icon
-                  className="h-5 w-5 text-primary-text"
-                  aria-hidden="true"
-                />
-                <span className="text-[11px] font-bold">{label}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
+        <DashboardAnnouncements audience="tutor" className="px-4" />
+
+        <div className="mt-[18px] px-4">
+          <MobileDashboardMenu items={quickActions} />
+        </div>
 
         <section
           className="mt-[18px] px-4"
@@ -130,7 +117,7 @@ export function TutorDashboardPage() {
             ))}
           </div>
         </section>
-      </div>
-    </main>
+      </main>
+    </div>
   )
 }

@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 import {
+  ArrowLeftRight,
   ChevronDown,
   KeyRound,
   LogOut,
@@ -14,6 +15,7 @@ type DashboardAccountMenuProps = {
   accountName: string
   isLoggingOut: boolean
   onLogout: () => void
+  onSwitchTenant?: () => void
   onEditProfile: (returnFocusSelector: string) => void
   onChangePassword: (returnFocusSelector: string) => void
   compact?: boolean
@@ -23,6 +25,7 @@ export function DashboardAccountMenu({
   accountName,
   isLoggingOut,
   onLogout,
+  onSwitchTenant,
   onEditProfile,
   onChangePassword,
   compact = false,
@@ -148,6 +151,23 @@ export function DashboardAccountMenu({
           aria-labelledby={triggerId}
           className="absolute right-0 top-full z-30 mt-[7px] w-60 max-w-[calc(100vw-2.5rem)] space-y-0.5 rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-[var(--shadow-md)]"
         >
+          {onSwitchTenant ? (
+            <Button
+              type="button"
+              role="menuitem"
+              variant="ghost"
+              tabIndex={-1}
+              className="w-full justify-start gap-2.5 px-2.5"
+              disabled={isLoggingOut}
+              onClick={() => {
+                setIsOpen(false)
+                onSwitchTenant()
+              }}
+            >
+              <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+              Ganti Bimbel
+            </Button>
+          ) : null}
           <Button
             type="button"
             role="menuitem"

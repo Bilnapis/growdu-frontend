@@ -118,7 +118,6 @@ export function ParentProfilePage() {
       notificationSettings={<PushNotificationCard />}
       secondaryAction={{
         label: 'Ubah Data Anak',
-        description: 'Perbarui informasi anak yang terhubung',
         icon: UsersRound,
         to: parentChildrenPath,
       }}

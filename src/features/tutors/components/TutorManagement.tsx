@@ -48,7 +48,8 @@ export function TutorManagement({
 
     return {
       active: tutors.filter((tutor) => tutor.status === 'active').length,
-      missingGroup: tutors.filter((tutor) => !tutor.userId).length,
+      missingGroup: tutors.filter((tutor) => tutor.studyGroups?.length === 0)
+        .length,
       missingRate: tutors.filter((tutor) => Number(tutor.sessionRate) <= 0)
         .length,
       inactive: tutors.filter((tutor) => tutor.status === 'inactive').length,
@@ -215,7 +216,7 @@ export function TutorManagement({
               aria-label="Tabel tentor, geser untuk melihat semua kolom"
               tabIndex={0}
             >
-              <table className="w-full min-w-[1080px] border-collapse text-left text-[13px]">
+              <table className="w-full min-w-[980px] border-collapse text-left text-[13px]">
                 <caption className="sr-only">Daftar tentor bimbel</caption>
                 <thead className="bg-slate-50 text-muted-foreground">
                   <tr className="h-11">
@@ -224,9 +225,6 @@ export function TutorManagement({
                     </th>
                     <th scope="col" className="px-[18px] font-bold">
                       Keahlian / Jurusan
-                    </th>
-                    <th scope="col" className="px-[18px] font-bold">
-                      Rekening
                     </th>
                     <th scope="col" className="px-[18px] font-bold">
                       Kontak & Email
@@ -251,7 +249,7 @@ export function TutorManagement({
                 >
                   {tutorsQuery.isPending ? (
                     <TableSkeletonRows
-                      columns={8}
+                      columns={7}
                       rows={pageSize}
                       label="Memuat data tentor..."
                     />
@@ -270,17 +268,22 @@ export function TutorManagement({
                       <td className="min-w-[145px] whitespace-pre-line px-[18px] py-3 font-medium">
                         {getTutorExpertise(tutor)}
                       </td>
-                      <td className="min-w-[120px] whitespace-pre-line px-[18px] py-3 font-semibold">
-                        {getTutorBankInfo(tutor)}
-                      </td>
                       <td className="min-w-[180px] whitespace-pre-line break-words px-[18px] py-3 font-medium">
                         {getTutorContact(tutor)}
                       </td>
                       <td className="min-w-[155px] max-w-[210px] px-[18px] py-3 font-medium">
                         {getTutorAddress(tutor)}
                       </td>
-                      <td className="min-w-[100px] px-[18px] py-3 font-semibold">
-                        {getTutorGroup(tutor)}
+                      <td className="min-w-[135px] max-w-[240px] px-[18px] py-3 font-medium [overflow-wrap:anywhere]">
+                        {tutor.studyGroups?.length ? (
+                          <ul className="space-y-1">
+                            {tutor.studyGroups.map((group) => (
+                              <li key={group.id}>{group.name}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          '—'
+                        )}
                       </td>
                       <td className="px-[18px] py-3">
                         <TutorStatusBadge status={tutor.status} />
@@ -387,15 +390,6 @@ function getTutorExpertise(tutor: Tutor) {
   return `${expertise}\n${education}`
 }
 
-function getTutorBankInfo(tutor: Tutor) {
-  const bankName = tutor.bankName?.trim() || 'Bank belum diisi'
-  const accountNumber =
-    tutor.accountNumber?.trim() || 'Nomor rekening belum diisi'
-  const accountName = tutor.accountName?.trim()
-
-  return `${bankName}\n${accountNumber}\n${accountName ? `a.n. ${accountName}` : 'Nama pemilik belum diisi'}`
-}
-
 function getTutorContact(tutor: Tutor) {
   const email = tutor.email?.trim() || 'Email belum diisi'
 
@@ -404,11 +398,6 @@ function getTutorContact(tutor: Tutor) {
 
 function getTutorAddress(tutor: Tutor) {
   return tutor.address?.trim() || 'Alamat belum diisi'
-}
-
-function getTutorGroup(tutor: Tutor) {
-  if (tutor.status === 'inactive') return 'Nonaktif'
-  return tutor.userId ? 'Terhubung' : '-'
 }
 
 function getFormValue(formData: FormData, name: string) {

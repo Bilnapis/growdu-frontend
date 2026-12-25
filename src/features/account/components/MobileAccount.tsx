@@ -4,6 +4,7 @@ import {
   ChevronRight,
   LockKeyhole,
   LogOut,
+  UserRound,
   UserRoundPen,
   type LucideIcon,
 } from 'lucide-react'
@@ -19,7 +20,6 @@ import { TutorPageHeader } from '@/components/TutorPageHeader'
 
 type AccountMenuItem = {
   label: string
-  description: string
   icon: LucideIcon
   to: string
 }
@@ -31,16 +31,6 @@ type MobileAccountProps = {
   profilePath: string
   secondaryAction: AccountMenuItem
   notificationSettings?: ReactNode
-}
-
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join('')
-    .toUpperCase()
 }
 
 export function MobileAccount({
@@ -65,14 +55,12 @@ export function MobileAccount({
   const accountMenuItems = [
     {
       label: 'Ubah Data Diri',
-      description: 'Perbarui nama dan informasi kontak',
       icon: UserRoundPen,
       to: `${profilePath}/edit`,
     },
     secondaryAction,
     {
       label: 'Ubah Kata Sandi',
-      description: 'Amankan akun Anda dengan kata sandi baru',
       icon: LockKeyhole,
       to: `${profilePath}/password`,
     },
@@ -87,10 +75,10 @@ export function MobileAccount({
           aria-label="Identitas akun"
         >
           <div
-            className="grid h-[54px] w-[54px] shrink-0 place-items-center rounded-full bg-primary text-[17px] font-bold text-primary-foreground"
+            className="grid h-[54px] w-[54px] shrink-0 place-items-center rounded-full bg-[var(--color-brand-600)] text-white"
             aria-hidden="true"
           >
-            {getInitials(name)}
+            <UserRound className="h-6 w-6" />
           </div>
           <div className="min-w-0">
             <h2 className="truncate text-base font-bold">{name}</h2>
@@ -103,48 +91,41 @@ export function MobileAccount({
         <section className="mt-5" aria-labelledby="account-settings-title">
           <h2
             id="account-settings-title"
-            className="text-[11px] font-bold tracking-[0.6px] text-muted-foreground"
+            className="text-sm font-medium tracking-[0.6px] text-muted-foreground"
           >
-            PENGATURAN AKUN
+            Pengaturan Akun
           </h2>
           <div className="mt-2 overflow-hidden rounded-[10px] border bg-card">
-            {accountMenuItems.map(
-              ({ label, description, icon: Icon, to }, index) => (
-                <Link
-                  key={label}
-                  to={to}
-                  className={`flex min-h-[66px] w-full items-center gap-3 px-3.5 py-3 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
-                    index < accountMenuItems.length - 1 ? 'border-b' : ''
-                  }`}
-                >
-                  <Icon
-                    className="h-[18px] w-[18px] shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-foreground">
-                      {label}
-                    </span>
-                    <span className="mt-[3px] block text-[11px] text-muted-foreground">
-                      {description}
-                    </span>
-                  </span>
-                  <ChevronRight
-                    className="h-[18px] w-[18px] shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </Link>
-              ),
-            )}
+            {accountMenuItems.map(({ label, icon: Icon, to }, index) => (
+              <Link
+                key={label}
+                to={to}
+                className={`flex min-h-[66px] w-full items-center gap-3 px-3.5 py-3 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                  index < accountMenuItems.length - 1 ? 'border-b' : ''
+                }`}
+              >
+                <Icon
+                  className="h-[18px] w-[18px] shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 flex-1 text-sm font-semibold text-foreground">
+                  {label}
+                </span>
+                <ChevronRight
+                  className="h-[18px] w-[18px] shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </Link>
+            ))}
           </div>
         </section>
 
         <section className="mt-5" aria-labelledby="system-settings-title">
           <h2
             id="system-settings-title"
-            className="text-[11px] font-bold tracking-[0.6px] text-muted-foreground"
+            className="text-sm font-medium tracking-[0.6px] text-muted-foreground"
           >
-            PENGATURAN SISTEM
+            Pengaturan Sistem
           </h2>
           <div className="mt-2 overflow-hidden rounded-[10px] border bg-card">
             {notificationSettings ?? (

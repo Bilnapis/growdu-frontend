@@ -34,7 +34,7 @@ export type TutorsFilters = {
 }
 
 type PaginatedTutorsResponse = {
-  data: Tutor[]
+  data: (Tutor & { studyGroups: { id: string; name: string }[] })[]
   meta: {
     page: number
     limit: number

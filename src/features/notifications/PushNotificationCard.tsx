@@ -205,15 +205,7 @@ export function PushNotificationCard({ setup = false }: { setup?: boolean }) {
           >
             Notifikasi di perangkat ini
           </label>
-          <div className="mt-[3px]">
-            <p
-              id="push-enabled-help"
-              className="text-[11px] text-muted-foreground"
-            >
-              Terima notifikasi GrowDu pada browser ini.
-            </p>
-            {isMacChrome ? <MacNotificationHelp /> : null}
-          </div>
+          {isMacChrome ? <MacNotificationHelp /> : null}
           <p role="status" className="sr-only">
             {enable.isPending
               ? 'Mengaktifkan…'
@@ -229,9 +221,7 @@ export function PushNotificationCard({ setup = false }: { setup?: boolean }) {
           checked={active}
           disabled={toggleDisabled}
           aria-labelledby="push-enabled-label"
-          aria-describedby={
-            notice ? 'push-enabled-help push-notice' : 'push-enabled-help'
-          }
+          aria-describedby={notice ? 'push-notice' : undefined}
           onChange={(event) => {
             enable.reset()
             disable.reset()
