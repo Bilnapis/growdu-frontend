@@ -10,7 +10,7 @@ import {
 type ScheduleCardProps = {
   session: Pick<SessionListItem, 'studyGroupName' | 'sessionDate' | 'status'>
   items: { icon: LucideIcon; label: string; value: string }[]
-  action?: { to: string; label: string }
+  action?: { to: string; label: string; state?: string }
 }
 
 export function ScheduleCard({ session, items, action }: ScheduleCardProps) {
@@ -46,6 +46,7 @@ export function ScheduleCard({ session, items, action }: ScheduleCardProps) {
         <Button asChild size="sm" className="mt-4 w-full">
           <Link
             to={action.to}
+            state={action.state}
             aria-label={`${action.label} untuk ${session.studyGroupName}`}
           >
             {action.label}

@@ -24,10 +24,9 @@ export function NotificationsPage({
 }) {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
-  const unreadOnly = params.get('filter') === 'unread'
   const pageParam = Number(params.get('page') ?? '1')
   const page = Number.isSafeInteger(pageParam) && pageParam > 0 ? pageParam : 1
-  const query = useNotifications(page, unreadOnly)
+  const query = useNotifications(page)
   const count = useUnreadCount()
   const read = useReadNotifications()
   const parent = audience === 'parent'
@@ -70,9 +69,8 @@ export function NotificationsPage({
     openNotification(openId)
   }, [openId, openNotification])
 
-  function changePage(nextPage: number, nextUnread = unreadOnly) {
+  function changePage(nextPage: number) {
     const next = new URLSearchParams()
-    if (nextUnread) next.set('filter', 'unread')
     if (nextPage > 1) next.set('page', String(nextPage))
     setParams(next)
   }
@@ -80,7 +78,7 @@ export function NotificationsPage({
     <main className="min-h-dvh bg-background pb-6 text-foreground">
       <div className="mx-auto w-full max-w-[390px]">
         <TutorPageHeader title="Notifikasi" backTo={`/${audience}/dashboard`} />
-        <div className="space-y-4 px-4 py-5">
+        <div className="space-y-4 px-4 py-5 [&_[data-slot=button]]:!rounded-md">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground" aria-live="polite">
               {count.data
@@ -97,24 +95,6 @@ export function NotificationsPage({
               {read.isPending && read.variables === null
                 ? 'Menyimpan…'
                 : 'Tandai semua dibaca'}
-            </Button>
-          </div>
-          <div className="flex gap-2" aria-label="Filter notifikasi">
-            <Button
-              size="sm"
-              variant={unreadOnly ? 'outline' : 'default'}
-              aria-pressed={!unreadOnly}
-              onClick={() => changePage(1, false)}
-            >
-              Semua
-            </Button>
-            <Button
-              size="sm"
-              variant={unreadOnly ? 'default' : 'outline'}
-              aria-pressed={unreadOnly}
-              onClick={() => changePage(1, true)}
-            >
-              Belum dibaca
             </Button>
           </div>
           {read.isError ? (
@@ -190,9 +170,7 @@ export function NotificationsPage({
               <h2 className="mt-3 text-sm font-bold">
                 {page > 1
                   ? 'Tidak ada notifikasi di halaman ini'
-                  : unreadOnly
-                    ? 'Semua notifikasi sudah dibaca'
-                    : 'Belum ada notifikasi'}
+                  : 'Belum ada notifikasi'}
               </h2>
               <p className="mt-2 text-xs text-muted-foreground">
                 {parent
@@ -215,7 +193,7 @@ export function NotificationsPage({
                     setUnavailable(false)
                     open.mutate(n.id)
                   }}
-                  className={`w-full rounded-xl border bg-card p-4 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${n.readAt ? '' : 'border-primary/40'}`}
+                  className={`w-full !rounded-xl border bg-card p-4 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${n.readAt ? '' : 'border-primary/40'}`}
                 >
                   <span className="flex items-start justify-between gap-3">
                     <span className="text-sm font-semibold">{n.title}</span>

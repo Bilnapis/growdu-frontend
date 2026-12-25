@@ -11,7 +11,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-import { billingToday } from '@/features/invoices/invoice-format'
 import { useParentChildren } from './api'
 import { getParentReportPeriod } from './parent-format'
 
@@ -65,8 +64,6 @@ function FilterDialog({
   const [params, setParams] = useSearchParams()
   const children = useParentChildren()
   const [studentId, setStudentId] = useState(params.get('studentId') ?? '')
-  const [from, setFrom] = useState(params.get('from') ?? billingToday())
-  const [to, setTo] = useState(params.get('to') ?? '')
   const [period, setPeriod] = useState(
     kind === 'reports'
       ? (getParentReportPeriod(params.get('period')) ?? '')
@@ -82,7 +79,7 @@ function FilterDialog({
       next.delete('page')
       const values: Record<string, string> =
         kind === 'schedule'
-          ? { studentId, from: from || billingToday(), to }
+          ? { studentId }
           : kind === 'invoices'
             ? { studentId, period, status }
             : { studentId, period }
@@ -142,38 +139,7 @@ function FilterDialog({
                 </Button>
               </p>
             ) : null}
-            {kind === 'schedule' ? (
-              <>
-                <label
-                  htmlFor="schedule-filter-from"
-                  className="text-xs font-semibold"
-                >
-                  Dari tanggal
-                  <Input
-                    id="schedule-filter-from"
-                    className={dateInputClassName}
-                    type="date"
-                    required
-                    value={from}
-                    onChange={(event) => setFrom(event.target.value)}
-                  />
-                </label>
-                <label
-                  htmlFor="schedule-filter-to"
-                  className="text-xs font-semibold"
-                >
-                  Sampai tanggal
-                  <Input
-                    id="schedule-filter-to"
-                    className={dateInputClassName}
-                    type="date"
-                    min={from}
-                    value={to}
-                    onChange={(event) => setTo(event.target.value)}
-                  />
-                </label>
-              </>
-            ) : (
+            {kind !== 'schedule' ? (
               <div>
                 <label
                   htmlFor="parent-filter-period"
@@ -207,7 +173,7 @@ function FilterDialog({
                   ) : null}
                 </div>
               </div>
-            )}
+            ) : null}
             {kind === 'invoices' ? (
               <label
                 htmlFor="parent-filter-status"
@@ -236,8 +202,6 @@ function FilterDialog({
             variant="outline"
             onClick={() => {
               setStudentId('')
-              setFrom(billingToday())
-              setTo('')
               setPeriod('')
               setStatus('')
             }}

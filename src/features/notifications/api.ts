@@ -32,14 +32,13 @@ export function notificationKeys() {
     user?.role,
   ] as const
 }
-export function useNotifications(page: number, unreadOnly: boolean) {
+export function useNotifications(page: number) {
   return useQuery({
-    queryKey: [...notificationKeys(), 'list', page, unreadOnly],
+    queryKey: [...notificationKeys(), 'list', page],
     queryFn: ({ signal }) =>
-      apiRequest<NotificationPage>(
-        `/notifications?page=${page}&limit=20&unreadOnly=${unreadOnly}`,
-        { signal },
-      ),
+      apiRequest<NotificationPage>(`/notifications?page=${page}&limit=20`, {
+        signal,
+      }),
     refetchOnWindowFocus: true,
     refetchInterval: 60_000,
     refetchIntervalInBackground: false,

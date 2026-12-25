@@ -1,4 +1,5 @@
 import { ParentSessionDetail as ParentSessionDetailContent } from './ParentSessionDetail'
+import type { ComponentProps } from 'react'
 import {
   BookOpen,
   CalendarDays,
@@ -7,8 +8,9 @@ import {
   GraduationCap,
 } from 'lucide-react'
 import { MobileDashboardMenu } from '@/components/MobileDashboardMenu'
-import { sessionDateLabel } from '@/features/class-sessions/api'
+import { isDate, sessionDateLabel } from '@/features/class-sessions/api'
 import { ScheduleCard } from '@/features/class-sessions/components/ScheduleCard'
+import { ScheduleDatePicker } from '@/features/class-sessions/components/ScheduleDatePicker'
 import { useParentFilters } from './use-parent-filters'
 import { Link, useParams } from 'react-router-dom'
 import { billingToday } from '@/features/invoices/invoice-format'
@@ -28,7 +30,7 @@ function SessionCard({
   action,
 }: {
   session: ParentSession
-  action?: { to: string; label: string }
+  action?: ComponentProps<typeof ScheduleCard>['action']
 }) {
   return (
     <ScheduleCard
@@ -122,35 +124,57 @@ export function ParentDashboardPage() {
 }
 
 export function ParentSchedulePage() {
-  const { params, page } = useParentFilters()
-  const from = params.get('from') ?? billingToday()
-  const to = params.get('to') ?? ''
+  const { params, page, filter } = useParentFilters()
+  const today = billingToday()
+  const dateParam = params.get('date') ?? params.get('from')
+  const selectedDate = isDate(dateParam) ? dateParam : today
+  const listSearch = params.toString()
   const query = useParentResource<Page<ParentSession>>('sessions', {
     page,
     limit: 20,
     studentId: params.get('studentId') ?? '',
-    from,
-    to,
+    from: selectedDate,
+    to: selectedDate,
   })
   return (
     <>
-      <ParentQueryState
-        pending={query.isPending}
-        error={query.error}
-        retry={() => void query.refetch()}
-        empty={query.data?.data.length === 0}
+      <ScheduleDatePicker
+        selectedDate={selectedDate}
+        today={today}
+        onDateChange={(date) => filter('date', date)}
+      />
+      <section
+        className="space-y-3"
+        aria-label={`Jadwal ${sessionDateLabel(selectedDate)}`}
+        aria-busy={query.isPending}
       >
-        <div className="space-y-3">
+        <ParentQueryState
+          pending={query.isPending}
+          error={query.error}
+          retry={() => void query.refetch()}
+        >
+          {query.data?.data.length === 0 ? (
+            <p
+              className="rounded-xl border bg-card p-5 text-sm text-muted-foreground"
+              role="status"
+            >
+              Tidak ada sesi belajar pada tanggal ini.
+            </p>
+          ) : null}
           {query.data?.data.map((s) => (
             <SessionCard
               key={s.id}
               session={s}
-              action={{ to: `/parent/sessions/${s.id}`, label: 'Lihat Jadwal' }}
+              action={{
+                to: `/parent/sessions/${s.id}`,
+                label: 'Lihat Jadwal',
+                state: listSearch ? `?${listSearch}` : undefined,
+              }}
             />
           ))}
-        </div>
-        <ParentPagination page={query.data} />
-      </ParentQueryState>
+          <ParentPagination page={query.data} />
+        </ParentQueryState>
+      </section>
     </>
   )
 }
