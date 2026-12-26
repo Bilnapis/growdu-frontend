@@ -58,11 +58,17 @@ const profileSchema: yup.ObjectSchema<ParentInput> = yup.object({
     .required('Pilih status orang tua.'),
 })
 
+const portalPasswordMinLength = 5
+const portalPasswordHint = `Minimal ${portalPasswordMinLength} karakter`
+
 const portalPasswordSchema = yup.object({
   portalPassword: yup
     .string()
     .required('Kata sandi wajib diisi.')
-    .min(12, 'Kata sandi minimal 12 karakter.')
+    .min(
+      portalPasswordMinLength,
+      `Kata sandi minimal ${portalPasswordMinLength} karakter.`,
+    )
     .max(128, 'Kata sandi maksimal 128 karakter.'),
   passwordConfirmation: yup
     .string()
@@ -72,10 +78,12 @@ const portalPasswordSchema = yup.object({
 
 export function ParentFormDialog({
   parent,
+  headerActions,
   onClose,
   onSaved,
 }: {
   parent?: Parent
+  headerActions?: ReactNode
   onClose: () => void
   onSaved: (parent: Parent) => void
 }) {
@@ -131,6 +139,8 @@ export function ParentFormDialog({
     <Dialog
       title={parent ? 'Ubah Data Orang Tua' : 'Tambah Orang Tua'}
       size="medium"
+      headerActions={headerActions}
+      returnFocusSelector={parent ? undefined : '#add-parent'}
       onDismiss={onClose}
       isPending={mutation.isPending}
     >
@@ -188,53 +198,42 @@ export function ParentFormDialog({
                     <option value="inactive">Nonaktif</option>
                   </Select>
                 </ParentField>
+                {canManagePortal ? (
+                  <>
+                    <ParentField
+                      id={`${id}-password`}
+                      label={
+                        hasPortalAccount ? 'Kata sandi baru' : 'Kata sandi'
+                      }
+                    >
+                      <Input
+                        id={`${id}-password`}
+                        name="portalPassword"
+                        type="password"
+                        autoComplete="new-password"
+                        minLength={portalPasswordMinLength}
+                        maxLength={128}
+                        placeholder={portalPasswordHint}
+                        aria-describedby={`${id}-portal-hint`}
+                      />
+                    </ParentField>
+                    <ParentField
+                      id={`${id}-confirmation`}
+                      label="Konfirmasi kata sandi"
+                    >
+                      <Input
+                        id={`${id}-confirmation`}
+                        name="passwordConfirmation"
+                        type="password"
+                        autoComplete="new-password"
+                        maxLength={128}
+                        placeholder="Ulangi kata sandi"
+                      />
+                    </ParentField>
+                  </>
+                ) : null}
               </div>
             </FormSection>
-            {canManagePortal ? (
-              <FormSection
-                title="Akun Portal"
-                description={
-                  hasPortalAccount
-                    ? 'Kosongkan kata sandi jika tidak ingin mengubahnya.'
-                    : 'Isi kata sandi untuk membuat akun portal dengan email kontak sebagai email login.'
-                }
-              >
-                <div className="grid gap-3.5 sm:grid-cols-2">
-                  <ParentField
-                    id={`${id}-password`}
-                    label={hasPortalAccount ? 'Kata sandi baru' : 'Kata sandi'}
-                  >
-                    <Input
-                      id={`${id}-password`}
-                      name="portalPassword"
-                      type="password"
-                      autoComplete="new-password"
-                      minLength={12}
-                      maxLength={128}
-                      aria-describedby={`${id}-password-hint`}
-                    />
-                    <p
-                      id={`${id}-password-hint`}
-                      className="text-xs text-muted-foreground"
-                    >
-                      Minimal 12 karakter.
-                    </p>
-                  </ParentField>
-                  <ParentField
-                    id={`${id}-confirmation`}
-                    label="Konfirmasi kata sandi"
-                  >
-                    <Input
-                      id={`${id}-confirmation`}
-                      name="passwordConfirmation"
-                      type="password"
-                      autoComplete="new-password"
-                      maxLength={128}
-                    />
-                  </ParentField>
-                </div>
-              </FormSection>
-            ) : null}
             <FormSection
               title="Data Anak"
               description="Pilih satu atau beberapa siswa. Menghapus siswa dari pilihan akan memutus hubungannya setelah disimpan."

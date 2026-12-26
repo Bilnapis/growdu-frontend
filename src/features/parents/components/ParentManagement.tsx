@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Eye, Pencil, UserCheck, UserRoundX, Users } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Outlet, useNavigate } from 'react-router-dom'
 
 import { AddButton } from '@/components/ui/add-button'
 import { Card } from '@/components/ui/card'
@@ -77,7 +77,10 @@ export function ParentManagement() {
             Kelola profil dan kontak orang tua siswa.
           </p>
         </div>
-        <AddButton onClick={() => void navigate('/parents/new')}>
+        <AddButton
+          id="add-parent"
+          onClick={() => void navigate('/parents/new')}
+        >
           Tambah Orang Tua
         </AddButton>
       </header>
@@ -308,6 +311,12 @@ export function ParentManagement() {
           onSaved={handleSaved}
         />
       ) : null}
+      <Outlet
+        context={(count: number) => {
+          setFilters((current) => ({ ...current, page: 1 }))
+          setNotice(`${count} profil orang tua berhasil ditambahkan.`)
+        }}
+      />
     </div>
   )
 }

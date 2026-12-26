@@ -1,9 +1,16 @@
-import { DetailBackLink } from '@/components/ui/detail-back-link'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 import { BookOpen, Pencil, UserRoundX } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
+import { DetailBackLink } from '@/components/ui/detail-back-link'
+import {
+  ProfileDetailEmpty,
+  ProfileDetailField,
+  ProfileDetailLayout,
+  ProfileDetailSection,
+  ProfileSummary,
+} from '@/components/ui/profile-detail'
 import type { StudentListItem } from '@/features/students/api/students-api'
 import {
   useStudent,
@@ -106,83 +113,78 @@ export function StudentDetail({ id }: { id: string }) {
             </p>
           ) : null}
 
-          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+          <ProfileDetailLayout>
             <div className="min-w-0 space-y-4">
-              <section
-                aria-label="Profil siswa"
-                className="flex items-center gap-4 rounded-lg border border-border bg-card p-5"
+              <ProfileSummary
+                label="Profil siswa"
+                name={student.name}
+                status={student.status}
               >
-                <div
-                  aria-hidden="true"
-                  className="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-[var(--color-primary-soft)] text-xl font-extrabold text-[var(--color-brand-700)]"
-                >
-                  {getInitials(student.name)}
-                </div>
-                <div className="min-w-0 space-y-2">
-                  <h2 className="break-words text-xl font-bold">
-                    {student.name}
-                  </h2>
-                  <StatusBadge status={student.status} />
-                  {student.billingBlocked ? (
-                    <p className="text-xs text-[var(--color-danger)]">
-                      Nonaktif karena tunggakan SPP melewati jatuh tempo dan
-                      tenggang.
-                    </p>
-                  ) : null}
-                </div>
-              </section>
+                {student.billingBlocked ? (
+                  <p className="text-xs text-[var(--color-danger)]">
+                    Nonaktif karena tunggakan SPP melewati jatuh tempo dan
+                    tenggang.
+                  </p>
+                ) : null}
+              </ProfileSummary>
 
-              <DetailSection
+              <ProfileDetailSection
                 title="Informasi Siswa"
                 description="Identitas siswa yang dipakai pada kelompok belajar, invoice, dan laporan."
               >
                 <dl className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-                  <DetailField label="Sekolah" value={student.school} />
-                  <DetailField label="Jenjang" value={student.educationLevel} />
-                  <DetailField
+                  <ProfileDetailField label="Sekolah" value={student.school} />
+                  <ProfileDetailField
+                    label="Jenjang"
+                    value={student.educationLevel}
+                  />
+                  <ProfileDetailField
                     label="Nomor HP siswa"
                     value={student.phoneNumber}
                   />
-                  <DetailField
+                  <ProfileDetailField
                     label="Jenis kelamin"
                     value={
                       student.gender === 'female' ? 'Perempuan' : 'Laki-laki'
                     }
                   />
                   <div className="sm:col-span-2">
-                    <DetailField label="Alamat siswa" value={student.address} />
+                    <ProfileDetailField
+                      label="Alamat siswa"
+                      value={student.address}
+                    />
                   </div>
                 </dl>
-              </DetailSection>
+              </ProfileDetailSection>
 
-              <DetailSection
+              <ProfileDetailSection
                 title="Data Orang Tua"
                 description="Dipakai untuk invoice dan pengiriman laporan perkembangan."
               >
                 <dl className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-                  <DetailField
+                  <ProfileDetailField
                     label="Nama orang tua"
                     value={primaryParent?.parentName ?? null}
                   />
-                  <DetailField
+                  <ProfileDetailField
                     label="Nomor HP orang tua"
                     value={primaryParent?.parentPhoneNumber ?? null}
                   />
                   <div className="sm:col-span-2">
-                    <DetailField
+                    <ProfileDetailField
                       label="Email orang tua"
                       value={primaryParent?.parentContactEmail ?? null}
                     />
                   </div>
                 </dl>
-              </DetailSection>
+              </ProfileDetailSection>
             </div>
 
             <aside
               className="min-w-0 space-y-4"
               aria-label="Kelompok dan invoice siswa"
             >
-              <DetailSection
+              <ProfileDetailSection
                 title="Kelompok aktif"
                 description="Kelompok belajar aktif yang diikuti siswa."
               >
@@ -220,16 +222,17 @@ export function StudentDetail({ id }: { id: string }) {
                     ))}
                   </ul>
                 ) : (
-                  <EmptyPanel
+                  <ProfileDetailEmpty
                     icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}
-                    message="Siswa belum terdaftar di kelompok belajar aktif."
-                  />
+                  >
+                    Siswa belum terdaftar di kelompok belajar aktif.
+                  </ProfileDetailEmpty>
                 )}
-              </DetailSection>
+              </ProfileDetailSection>
 
               <StudentInvoiceCard studentId={student.id} />
             </aside>
-          </div>
+          </ProfileDetailLayout>
         </>
       )}
 
@@ -243,78 +246,9 @@ export function StudentDetail({ id }: { id: string }) {
   )
 }
 
-function DetailSection({
-  title,
-  description,
-  children,
-}: {
-  title: string
-  description: string
-  children: ReactNode
-}) {
-  return (
-    <section
-      aria-label={title}
-      className="space-y-4 rounded-lg border border-border bg-card p-5"
-    >
-      <div className="space-y-1">
-        <h2 className="text-lg font-bold">{title}</h2>
-        <p className="text-[13px] leading-snug text-muted-foreground">
-          {description}
-        </p>
-      </div>
-      {children}
-    </section>
-  )
-}
-
-function DetailField({
-  label,
-  value,
-}: {
-  label: string
-  value: string | null
-}) {
-  return (
-    <div className="min-w-0 space-y-1">
-      <dt className="text-xs font-bold text-muted-foreground">{label}</dt>
-      <dd className="whitespace-pre-line break-words text-sm font-semibold">
-        {value?.trim() || 'Belum diisi'}
-      </dd>
-    </div>
-  )
-}
-
-function StatusBadge({ status }: { status: StudentListItem['status'] }) {
-  return (
-    <span
-      className={`inline-flex rounded-md px-2.5 py-1 text-xs font-bold ${
-        status === 'active'
-          ? 'bg-[var(--color-success-bg)] text-[var(--color-success)]'
-          : 'bg-muted text-muted-foreground'
-      }`}
-    >
-      {status === 'active' ? 'Aktif' : 'Nonaktif'}
-    </span>
-  )
-}
-
-function EmptyPanel({ icon, message }: { icon: ReactNode; message: string }) {
-  return (
-    <div className="rounded-md border border-border bg-[var(--color-bg)] p-4 text-sm text-muted-foreground">
-      <div className="mb-2">{icon}</div>
-      {message}
-    </div>
-  )
-}
-
 function StudentDetailLoading() {
   return (
-    <div
-      role="status"
-      aria-label="Memuat detail siswa"
-      className="grid animate-pulse gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"
-    >
+    <ProfileDetailLayout loadingLabel="Memuat detail siswa">
       <div className="space-y-4">
         <div className="h-24 rounded-lg bg-muted" />
         <div className="h-64 rounded-lg bg-muted" />
@@ -324,7 +258,7 @@ function StudentDetailLoading() {
         <div className="h-44 rounded-lg bg-muted" />
         <div className="h-56 rounded-lg bg-muted" />
       </div>
-    </div>
+    </ProfileDetailLayout>
   )
 }
 
@@ -363,14 +297,4 @@ function StudentDetailError({
       </div>
     </section>
   )
-}
-
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0))
-    .join('')
-    .toLocaleUpperCase('id-ID')
 }

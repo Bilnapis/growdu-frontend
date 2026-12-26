@@ -22,11 +22,14 @@ export type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
     /** When provided, the caller supplies filtered options. */
     onChange?: (query: string) => void
     loading?: boolean
+    loadingMore?: boolean
+    onReachEnd?: () => void
     emptyContent?: ReactNode
   }
 }
 
 type SelectOption = {
+  value: string
   label: string
   disabled: boolean
   hidden: boolean
@@ -40,6 +43,7 @@ type OpenMenu = {
 
 function readOptions(select: HTMLSelectElement): SelectOption[] {
   return Array.from(select.options, (option) => ({
+    value: option.value,
     label: option.label,
     disabled: option.matches(':disabled'),
     hidden: option.hidden,
@@ -89,6 +93,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
       typeof HTMLElement !== 'undefined' &&
       'showPopover' in HTMLElement.prototype
     const searchable = search !== undefined
+    const canAppendOptions = search?.onReachEnd !== undefined
     const customPopup = showChevron && (supportsPopover || searchable)
     const isOpen = customPopup && menu !== null
     const localQuery = search?.onChange
@@ -312,12 +317,20 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
       // Read the committed option nodes when asynchronous choices change.
       setMenu((current) => {
         if (!current || select.matches(':disabled')) return null
+        const options = readOptions(select)
+        const preserveActiveIndex =
+          canAppendOptions &&
+          current.options.every(
+            (option, index) => option.value === options[index]?.value,
+          )
         return {
-          options: readOptions(select),
-          activeIndex: select.selectedIndex,
+          options,
+          activeIndex: preserveActiveIndex
+            ? current.activeIndex
+            : select.selectedIndex,
         }
       })
-    }, [children, placeholder, props.disabled])
+    }, [canAppendOptions, children, placeholder, props.disabled])
 
     useLayoutEffect(() => {
       const select = triggerRef.current
@@ -556,6 +569,16 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
             dir={props.dir}
             className="fixed inset-auto m-0 overflow-y-auto overscroll-contain rounded-md border border-input bg-[var(--color-surface)] p-1 text-sm font-normal text-foreground shadow-[var(--shadow-md)]"
             onBlur={handlePopupBlur}
+            onScroll={(event) => {
+              const panel = event.currentTarget
+              if (
+                isOpen &&
+                event.target === panel &&
+                panel.scrollHeight - panel.scrollTop - panel.clientHeight < 48
+              ) {
+                search?.onReachEnd?.()
+              }
+            }}
           >
             {searchable ? (
               <div className="sticky top-0 z-10 bg-[var(--color-surface)] px-1 pb-3 pt-1">
@@ -595,7 +618,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
               role="listbox"
               aria-label={props['aria-label'] ?? (fieldLabel || 'Pilihan')}
               aria-labelledby={props['aria-labelledby']}
-              aria-busy={search?.loading}
+              aria-busy={search?.loading || search?.loadingMore}
               onMouseDown={(event) => {
                 if (event.target !== event.currentTarget) event.preventDefault()
               }}
@@ -646,6 +669,11 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                 </div>
               ))}
             </div>
+            {isOpen && search?.loadingMore ? (
+              <p role="status" className="px-3 py-2 text-muted-foreground">
+                Memuat pilihan berikutnya…
+              </p>
+            ) : null}
             {isOpen && visibleOptions.length === 0 ? (
               search?.loading ? (
                 <p role="status" className="px-3 py-2 text-muted-foreground">

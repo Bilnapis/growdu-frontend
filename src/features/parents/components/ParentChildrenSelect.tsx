@@ -1,11 +1,12 @@
 import { useEffect, useId, useState } from 'react'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import { TablePagination } from '@/components/ui/table-pagination'
-import { useStudents } from '@/features/students/hooks/use-students'
+import { getStudents } from '@/features/students/api/students-api'
+import { studentsQueryKey } from '@/features/students/hooks/use-students'
 import type { ParentChild } from '../api/parents-api'
 
 export function ParentChildrenSelect({
@@ -19,22 +20,31 @@ export function ParentChildrenSelect({
 }) {
   const id = useId()
   const [search, setSearch] = useState('')
-  const [filters, setFilters] = useState({ page: 1, search: '' })
+  const [querySearch, setQuerySearch] = useState('')
   const trimmedSearch = search.trim().slice(0, 100)
-  const searchPending = trimmedSearch !== filters.search
-  const query = useStudents({ ...filters, limit: 20 })
+  const searchPending = trimmedSearch !== querySearch
+  const query = useInfiniteQuery({
+    queryKey: [...studentsQueryKey, 'parent-child-options', querySearch],
+    queryFn: ({ pageParam, signal }) =>
+      getStudents({ page: pageParam, limit: 20, search: querySearch }, signal),
+    initialPageParam: 1,
+    getNextPageParam: ({ meta }) =>
+      meta.page < meta.totalPages ? meta.page + 1 : undefined,
+  })
 
   useEffect(() => {
     if (!searchPending) return
     const timer = window.setTimeout(() => {
-      setFilters({ page: 1, search: trimmedSearch })
+      setQuerySearch(trimmedSearch)
     }, 300)
     return () => window.clearTimeout(timer)
   }, [trimmedSearch, searchPending])
 
   const selectedIds = new Set(selected.map((student) => student.id))
-  const options = query.isError ? [] : (query.data?.data ?? [])
-  const meta = query.data?.meta
+  const options = new Map<string, ParentChild>()
+  for (const page of query.data?.pages ?? []) {
+    for (const { id, name } of page.data) options.set(id, { id, name })
+  }
 
   return (
     <div className="grid gap-2">
@@ -48,7 +58,18 @@ export function ParentChildrenSelect({
         search={{
           placeholder: 'Cari nama atau kode siswa…',
           loading: searchPending || query.isPending,
+          loadingMore: query.isFetchingNextPage,
           onChange: setSearch,
+          onReachEnd: () => {
+            if (
+              !searchPending &&
+              query.hasNextPage &&
+              !query.isFetching &&
+              !query.isError
+            ) {
+              void query.fetchNextPage({ cancelRefetch: false })
+            }
+          },
           emptyContent: query.isError ? (
             <p role="status" className="px-3 py-2 text-muted-foreground">
               Daftar siswa gagal dimuat.
@@ -56,18 +77,16 @@ export function ParentChildrenSelect({
           ) : undefined,
         }}
         onChange={(event) => {
-          const student = options.find(
-            (option) => option.id === event.target.value,
-          )
+          const student = options.get(event.target.value)
           if (student && !selectedIds.has(student.id)) {
-            onChange([...selected, { id: student.id, name: student.name }])
+            onChange([...selected, student])
           }
         }}
       >
         <option value="" hidden>
           Pilih siswa
         </option>
-        {options.map((student) => (
+        {Array.from(options.values(), (student) => (
           <option
             key={student.id}
             value={student.id}
@@ -80,27 +99,23 @@ export function ParentChildrenSelect({
       </Select>
       {query.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
-          Daftar siswa belum dapat dimuat.
+          {query.isFetchNextPageError
+            ? 'Pilihan siswa berikutnya belum dapat dimuat.'
+            : 'Daftar siswa belum dapat dimuat.'}
           <Button
             type="button"
             size="sm"
             variant="outline"
             disabled={disabled}
-            onClick={() => void query.refetch()}
+            onClick={() =>
+              void (query.isFetchNextPageError
+                ? query.fetchNextPage()
+                : query.refetch())
+            }
           >
             Coba lagi
           </Button>
         </div>
-      ) : null}
-      {!disabled && !searchPending && meta && meta.totalPages > 1 ? (
-        <TablePagination
-          meta={meta}
-          itemLabel="siswa"
-          ariaLabel="Halaman pilihan siswa"
-          onPageChange={(page) =>
-            setFilters((current) => ({ ...current, page }))
-          }
-        />
       ) : null}
       {selected.length ? (
         <ul aria-label="Siswa terpilih" className="flex flex-wrap gap-2">
