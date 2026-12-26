@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import {
@@ -267,12 +268,17 @@ export function PlatformUserManagement({
                 </table>
               </div>
               {usersQuery.data.data.length === 0 ? <EmptyState /> : null}
-              <Pagination
-                page={usersQuery.data.meta.page}
-                total={usersQuery.data.meta.total}
-                totalPages={usersQuery.data.meta.totalPages}
-                onPageChange={(page) => onFiltersChange({ ...filters, page })}
-              />
+              {usersQuery.data.meta.total > 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4 text-sm">
+                  <span className="text-muted-foreground">{usersQuery.data.meta.total} pengguna</span>
+                  <Pagination
+                    page={usersQuery.data.meta.page}
+                    totalPages={usersQuery.data.meta.totalPages}
+                    ariaLabel="Halaman daftar pengguna"
+                    onPageChange={(page) => onFiltersChange({ ...filters, page })}
+                  />
+                </div>
+              ) : null}
             </>
           ) : null}
         </CardContent>
@@ -835,48 +841,6 @@ function PlatformUserEditor({
       </section>
     </div>,
     document.body,
-  );
-}
-
-function Pagination({
-  page,
-  total,
-  totalPages,
-  onPageChange,
-}: {
-  page: number;
-  total: number;
-  totalPages: number;
-  onPageChange: (page: number) => void;
-}) {
-  if (total === 0) return null;
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4 text-sm">
-      <span className="text-muted-foreground">{total} pengguna</span>
-      <div className="flex items-center gap-3">
-        <span className="text-muted-foreground">
-          Halaman {page} dari {totalPages}
-        </span>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={page <= 1}
-          onClick={() => onPageChange(page - 1)}
-        >
-          Sebelumnya
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
-        >
-          Berikutnya
-        </Button>
-      </div>
-    </div>
   );
 }
 

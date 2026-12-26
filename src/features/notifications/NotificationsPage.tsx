@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Bell, CheckCheck } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { Pagination } from '@/components/ui/pagination'
 import { TutorPageHeader } from '@/components/TutorPageHeader'
 import {
   getNotification,
@@ -217,28 +218,13 @@ export function NotificationsPage({
             ))}
           </ul>
           {query.data && (page > 1 || query.data.meta.totalPages > 1) ? (
-            <nav
-              aria-label="Halaman notifikasi"
-              className="flex items-center justify-between gap-2"
-            >
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={page <= 1}
-                onClick={() => changePage(page - 1)}
-              >
-                Sebelumnya
-              </Button>
-              <span className="text-xs">Halaman {page}</span>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={page >= query.data.meta.totalPages}
-                onClick={() => changePage(page + 1)}
-              >
-                Berikutnya
-              </Button>
-            </nav>
+            <Pagination
+              page={page}
+              totalPages={query.data.meta.totalPages}
+              ariaLabel="Halaman notifikasi"
+              onPageChange={changePage}
+              className="justify-center"
+            />
           ) : null}
         </div>
       </div>

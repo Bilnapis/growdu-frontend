@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
 import { Label } from "@/components/ui/label";
 import {
   type CreatePlatformTenantInput,
@@ -206,13 +207,16 @@ export function PlatformTenantManagement({
             </table>
           </div>
           {tenants.length === 0 ? <EmptyState /> : null}
-          {tenantsQuery.data ? (
-            <Pagination
-              page={tenantsQuery.data.meta.page}
-              total={tenantsQuery.data.meta.total}
-              totalPages={tenantsQuery.data.meta.totalPages}
-              onPageChange={(page) => onFiltersChange({ ...filters, page })}
-            />
+          {tenantsQuery.data && tenantsQuery.data.meta.total > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4 text-sm">
+              <span className="text-muted-foreground">{tenantsQuery.data.meta.total} bimbel</span>
+              <Pagination
+                page={tenantsQuery.data.meta.page}
+                totalPages={tenantsQuery.data.meta.totalPages}
+                ariaLabel="Halaman daftar bimbel"
+                onPageChange={(page) => onFiltersChange({ ...filters, page })}
+              />
+            </div>
           ) : null}
         </CardContent>
       </Card>
@@ -226,49 +230,6 @@ export function PlatformTenantManagement({
           onClose={() => setSelectedTenant(null)}
         />
       ) : null}
-    </div>
-  );
-}
-
-function Pagination({
-  page,
-  total,
-  totalPages,
-  onPageChange,
-}: {
-  page: number;
-  total: number;
-  totalPages: number;
-  onPageChange: (page: number) => void;
-}) {
-  if (total === 0) return null;
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4 text-sm">
-      <span className="text-muted-foreground">{total} bimbel</span>
-      <div className="flex items-center gap-3">
-        <span className="text-muted-foreground">
-          Halaman {page} dari {totalPages}
-        </span>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={page <= 1}
-          onClick={() => onPageChange(page - 1)}
-        >
-          Sebelumnya
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
-        >
-          Berikutnya
-        </Button>
-      </div>
     </div>
   );
 }

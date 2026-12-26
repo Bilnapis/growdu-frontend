@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Megaphone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Pagination } from '@/components/ui/pagination'
 import { useAnnouncements } from '../hooks/use-announcements'
 import { announcementErrorMessage } from '../utils/announcements'
-import { AnnouncementPagination } from './AnnouncementPagination'
 
 export function DashboardAnnouncements({
   audience,
@@ -78,11 +78,13 @@ export function DashboardAnnouncements({
           ))}
         </div>
       )}
-      {query.data ? (
-        <AnnouncementPagination
+      {query.data && (page > 1 || query.data.meta.totalPages > 1) ? (
+        <Pagination
           page={page}
           totalPages={query.data.meta.totalPages}
-          onChange={setPage}
+          ariaLabel="Halaman pengumuman"
+          onPageChange={setPage}
+          className="mt-4 justify-end"
         />
       ) : null}
     </section>

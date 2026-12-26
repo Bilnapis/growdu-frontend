@@ -8,6 +8,7 @@ import { TableRowActions } from '@/components/ui/table-row-actions'
 import { Select } from '@/components/ui/select'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Pagination } from '@/components/ui/pagination'
 import { Label } from '@/components/ui/label'
 import { ApiError } from '@/services/api-client'
 import { type ManagedUser, type UserRole, type UserStatus } from '@/features/users/api/users-api'
@@ -153,12 +154,17 @@ export function UserSettings({ filters, onFiltersChange }: UserSettingsProps) {
                 </table>
               </div>
               {usersQuery.data.data.length === 0 ? <EmptyState /> : null}
-              <Pagination
-                page={usersQuery.data.meta.page}
-                total={usersQuery.data.meta.total}
-                totalPages={usersQuery.data.meta.totalPages}
-                onPageChange={(page) => onFiltersChange({ ...filters, page })}
-              />
+              {usersQuery.data.meta.total > 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4 text-sm">
+                  <span className="text-muted-foreground">{usersQuery.data.meta.total} pengguna</span>
+                  <Pagination
+                    page={usersQuery.data.meta.page}
+                    totalPages={usersQuery.data.meta.totalPages}
+                    ariaLabel="Halaman daftar pengguna"
+                    onPageChange={(page) => onFiltersChange({ ...filters, page })}
+                  />
+                </div>
+              ) : null}
             </>
           ) : null}
         </CardContent>
@@ -282,21 +288,6 @@ function UserEditor({ user, onClose }: { user: ManagedUser; onClose: () => void 
         {formError ? <p className="mt-5 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{formError}</p> : null}
         {successMessage ? <p className="mt-5 flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800" role="status"><CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />{successMessage}</p> : null}
       </section>
-    </div>
-  )
-}
-
-function Pagination({ page, total, totalPages, onPageChange }: { page: number; total: number; totalPages: number; onPageChange: (page: number) => void }) {
-  if (total === 0) return null
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4 text-sm">
-      <span className="text-muted-foreground">{total} pengguna</span>
-      <div className="flex items-center gap-3">
-        <span className="text-muted-foreground">Halaman {page} dari {totalPages}</span>
-        <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>Sebelumnya</Button>
-        <Button type="button" variant="outline" size="sm" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>Berikutnya</Button>
-      </div>
     </div>
   )
 }

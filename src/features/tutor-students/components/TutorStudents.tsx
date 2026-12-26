@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Pagination } from '@/components/ui/pagination'
 import { TutorPageHeader } from '@/components/TutorPageHeader'
 import { ApiError } from '@/services/api-client'
 import { useTutorStudents } from '../api/tutor-students-api'
@@ -144,32 +145,13 @@ export function TutorStudents() {
         </section>
 
         {!query.isError && query.data && query.data.meta.totalPages > 1 ? (
-          <nav
-            aria-label="Halaman daftar siswa"
-            className="mt-4 flex items-center justify-between gap-2 px-4"
-          >
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => changePage(page - 1)}
-            >
-              Sebelumnya
-            </Button>
-            <span className="text-xs text-muted-foreground" aria-live="polite">
-              {page} / {query.data.meta.totalPages}
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={page >= query.data.meta.totalPages}
-              onClick={() => changePage(page + 1)}
-            >
-              Berikutnya
-            </Button>
-          </nav>
+          <Pagination
+            page={page}
+            totalPages={query.data.meta.totalPages}
+            ariaLabel="Halaman daftar siswa"
+            onPageChange={changePage}
+            className="mt-4 justify-center px-4"
+          />
         ) : null}
       </div>
     </main>
