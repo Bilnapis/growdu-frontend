@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { parentsQueryKey } from '@/features/parents/api/parents-api'
 import { getActiveStudyGroups } from '@/features/study-groups/api/study-groups-api'
 
 import {
   createStudentRegistration,
-  getActiveParents,
   getStudent,
   getStudentParents,
   getStudents,
   getStudentsSummary,
+  getStudentStudyGroups,
   type StudentsFilters,
   type StudentUpdateInput,
   updateStudent,
@@ -16,7 +17,6 @@ import {
 } from '@/features/students/api/students-api'
 
 export const studentsQueryKey = ['students'] as const
-const activeParentsQueryKey = ['parents', 'active'] as const
 
 export function useInitialStudyGroups(enabled: boolean) {
   return useQuery({
@@ -34,7 +34,7 @@ export function useCreateStudentRegistration() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: studentsQueryKey }),
-        queryClient.invalidateQueries({ queryKey: activeParentsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: parentsQueryKey }),
         queryClient.invalidateQueries({ queryKey: ['study-groups'] }),
         queryClient.invalidateQueries({ queryKey: ['study-group-options'] }),
         queryClient.invalidateQueries({ queryKey: ['class-sessions'] }),
@@ -74,6 +74,14 @@ export function useStudentParents(id: string) {
   })
 }
 
+export function useStudentStudyGroups(id: string) {
+  return useQuery({
+    queryKey: [...studentsQueryKey, 'detail', id, 'study-groups'],
+    queryFn: ({ signal }) => getStudentStudyGroups(id, signal),
+    enabled: Boolean(id),
+  })
+}
+
 export function useUpdateStudent() {
   const queryClient = useQueryClient()
 
@@ -81,7 +89,10 @@ export function useUpdateStudent() {
     mutationFn: ({ id, input }: { id: string; input: StudentUpdateInput }) =>
       updateStudent(id, input),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: studentsQueryKey })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: studentsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: parentsQueryKey }),
+      ])
     },
   })
 }
@@ -100,18 +111,9 @@ export function useUpdateStudentRegistration() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: studentsQueryKey }),
-        queryClient.invalidateQueries({ queryKey: activeParentsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: parentsQueryKey }),
         queryClient.invalidateQueries({ queryKey: ['invoices'] }),
       ])
     },
-  })
-}
-
-export function useActiveParents(enabled: boolean) {
-  return useQuery({
-    queryKey: activeParentsQueryKey,
-    queryFn: ({ signal }) => getActiveParents(signal),
-    enabled,
-    staleTime: 60_000,
   })
 }

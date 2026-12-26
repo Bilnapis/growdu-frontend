@@ -33,6 +33,7 @@ import { DashboardAccountMenu } from './DashboardAccountMenu'
 const sidebarItemIds: readonly SidebarClientItemId[] = [
   'dashboard',
   'students',
+  'parents',
   'tutors',
   'staff',
   'study-groups',
@@ -49,6 +50,10 @@ function getActiveItem(pathname: string): SidebarClientItemId {
   const section = pathname.split('/')[1]
 
   return sidebarItemIds.find((item) => item === section) ?? 'dashboard'
+}
+
+function permissionForItem(item: SidebarClientItemId) {
+  return item === 'parents' ? 'students' : item
 }
 
 export function DashboardLayout() {
@@ -68,11 +73,11 @@ export function DashboardLayout() {
       ? (currentUserQuery.data ?? null)
       : (currentUserQuery.data ?? user)
   const visibleItems = sidebarItemIds.filter((item) =>
-    hasMenuAccess(currentUser, item),
+    hasMenuAccess(currentUser, permissionForItem(item)),
   )
   const activeItem = getActiveItem(location.pathname)
   const firstMenu = visibleItems[0]
-  const canAccess = hasMenuAccess(currentUser, activeItem)
+  const canAccess = hasMenuAccess(currentUser, permissionForItem(activeItem))
   const selectedTenantId = user ? getStoredSelectedTenantId(user.id) : null
   const tenantsQuery = useOwnedTenants({ enabled: user?.role === 'owner' })
   const currentTenantQuery = useCurrentTenant({
@@ -116,7 +121,7 @@ export function DashboardLayout() {
         id={sidebarId}
         collapsed={isSidebarCollapsed}
         className="lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto"
-        activeItem={getActiveItem(location.pathname)}
+        activeItem={activeItem}
         tenantLogoUrl={sidebarTenant?.logoUrl ?? null}
         tenantName={tenantName}
         userRole={user?.role ?? null}

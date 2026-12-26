@@ -15,6 +15,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import growduLogo from '@/assets/logo-long.png'
 import growduMark from '@/assets/logo-square.png'
@@ -25,6 +26,7 @@ import { cn } from '@/lib/utils'
 export type SidebarClientItemId =
   | 'dashboard'
   | 'students'
+  | 'parents'
   | 'tutors'
   | 'staff'
   | 'study-groups'
@@ -57,6 +59,11 @@ const sidebarClientItems: readonly SidebarClientItem[] = [
   { id: 'settings', label: 'Pengaturan', icon: Settings },
 ]
 
+const familyItems = [
+  { id: 'students', label: 'Siswa', icon: Users },
+  { id: 'parents', label: 'Orang Tua', icon: Users },
+] as const
+
 type SidebarClientProps = {
   id?: string
   collapsed?: boolean
@@ -83,8 +90,15 @@ export function SidebarClient({
   mobileAccountMenu,
 }: SidebarClientProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [familyToggle, setFamilyToggle] = useState<{
+    item: SidebarClientItemId
+    open: boolean
+  } | null>(null)
   const dialogId = useId()
   const roleLabel = getRoleLabel(userRole)
+  const familyActive = activeItem === 'students' || activeItem === 'parents'
+  const familyOpen =
+    familyToggle?.item === activeItem ? familyToggle.open : familyActive
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 1024px)')
@@ -121,12 +135,89 @@ export function SidebarClient({
     </div>
   )
 
-  const navigation = (
+  const renderNavigation = (surface: 'desktop' | 'mobile') => (
     <nav aria-label="Navigasi operasional bimbel">
       <ul className="grid gap-1">
         {sidebarClientItems
           .filter(({ id }) => !visibleItems || visibleItems.includes(id))
           .map(({ id, label, icon: Icon }) => {
+            if (id === 'students') {
+              const submenuId = `${dialogId}-family-${surface}`
+              return (
+                <li
+                  key={id}
+                  className={cn(
+                    'rounded-2xl',
+                    (familyOpen || familyActive) &&
+                      'bg-[var(--color-primary-soft)] px-1.5',
+                    collapsed && (familyOpen || familyActive) && 'lg:px-1',
+                  )}
+                >
+                  <button
+                    type="button"
+                    className={cn(
+                      'flex min-h-11 w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-start text-[13px] font-semibold leading-[1.3] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                      familyOpen || familyActive
+                        ? 'px-2.5 text-primary-text'
+                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                      collapsed && 'lg:justify-center lg:px-0',
+                    )}
+                    aria-expanded={familyOpen}
+                    aria-controls={submenuId}
+                    title={collapsed ? label : undefined}
+                    onClick={() =>
+                      setFamilyToggle({ item: activeItem, open: !familyOpen })
+                    }
+                  >
+                    <Icon
+                      className="h-[18px] w-[18px] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className={cn('flex-1', collapsed && 'lg:sr-only')}>
+                      {label}
+                    </span>
+                  </button>
+                  <ul
+                    id={submenuId}
+                    hidden={!familyOpen}
+                    className="mt-1 space-y-2 pb-2 px-1"
+                  >
+                    {familyItems.map(
+                      ({ id: childId, label: childLabel, icon: ChildIcon }) => (
+                        <li key={childId}>
+                          <Link
+                            to={`/${childId}`}
+                            aria-current={
+                              activeItem === childId ? 'page' : undefined
+                            }
+                            title={collapsed ? childLabel : undefined}
+                            className={cn(
+                              'flex min-h-12 items-center gap-2.5 rounded-2xl px-4 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                              collapsed && 'lg:justify-center lg:px-0',
+                              activeItem === childId
+                                ? 'bg-primary text-white'
+                                : 'bg-card text-foreground hover:bg-accent',
+                            )}
+                            onClick={() => {
+                              setFamilyToggle(null)
+                              setIsMenuOpen(false)
+                            }}
+                          >
+                            <ChildIcon
+                              className="h-4 w-4 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span className={cn(collapsed && 'lg:sr-only')}>
+                              {childLabel}
+                            </span>
+                          </Link>
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </li>
+              )
+            }
             const isActive = activeItem === id
 
             return (
@@ -231,7 +322,7 @@ export function SidebarClient({
           {tenantLogo}
           {tenantInfo}
         </div>
-        <div className="mt-4 shrink-0">{navigation}</div>
+        <div className="mt-4 shrink-0">{renderNavigation('desktop')}</div>
         {footer}
       </aside>
 
@@ -249,7 +340,7 @@ export function SidebarClient({
           onDismiss={() => setIsMenuOpen(false)}
         >
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6">
-            {navigation}
+            {renderNavigation('mobile')}
             {footer}
           </div>
         </Dialog>

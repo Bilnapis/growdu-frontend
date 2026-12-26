@@ -42,6 +42,11 @@ import { DashboardLandingPage } from '@/pages/client/DashboardLandingPage'
 import { DashboardModulePlaceholderPage } from '@/pages/client/DashboardModulePlaceholderPage'
 import { DashboardPage } from '@/pages/client/DashboardPage'
 import { LoginPage } from '@/pages/client/LoginPage'
+import {
+  ParentCreatePage,
+  ParentDetailPage,
+  ParentsPage,
+} from '@/pages/client/ParentsPage'
 import { RoomCreatePage } from '@/pages/client/RoomCreatePage'
 import { RoomDetailPage } from '@/pages/client/RoomDetailPage'
 import { RoomEditPage } from '@/pages/client/RoomEditPage'
@@ -288,12 +293,30 @@ export const router = createBrowserRouter([
                         path: 'students',
                         element: <StudentsPage />,
                         children: [
-                          { path: 'new', element: <StudentCreatePage /> },
+                          {
+                            path: 'new',
+                            element: (
+                              <OwnerRoute>
+                                <StudentCreatePage />
+                              </OwnerRoute>
+                            ),
+                          },
                         ],
                       },
                       {
                         path: 'students/:id',
                         element: <StudentDetailPage />,
+                      },
+                      {
+                        path: 'parents',
+                        element: <ParentsPage />,
+                        children: [
+                          { path: 'new', element: <ParentCreatePage /> },
+                        ],
+                      },
+                      {
+                        path: 'parents/:id',
+                        element: <ParentDetailPage />,
                       },
                       {
                         path: 'tutors',

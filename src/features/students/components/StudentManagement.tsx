@@ -33,6 +33,7 @@ import {
   useUpdateStudent,
 } from '@/features/students/hooks/use-students'
 import { ApiError } from '@/services/api-client'
+import { getStoredAuthUser } from '@/lib/auth-session'
 import { StudentCreateForm } from './StudentCreateForm'
 
 type DialogState = { type: 'edit'; student: StudentListItem } | null
@@ -42,6 +43,7 @@ const cellClass = 'px-[18px] py-3'
 
 export function StudentManagement() {
   const navigate = useNavigate()
+  const canManageRegistration = getStoredAuthUser()?.role === 'owner'
   const [filters, setFilters] = useState<StudentsFilters>({
     page: 1,
     limit: pageSize,
@@ -137,9 +139,11 @@ export function StudentManagement() {
             Kelola siswa aktif, kontak orang tua, dan status belajar.
           </p>
         </div>
-        <AddButton onClick={() => void navigate('/students/new')}>
-          Tambah Siswa
-        </AddButton>
+        {canManageRegistration ? (
+          <AddButton onClick={() => void navigate('/students/new')}>
+            Tambah Siswa
+          </AddButton>
+        ) : null}
       </header>
 
       <SummaryCardGrid
@@ -328,12 +332,16 @@ export function StudentManagement() {
                               icon: Eye,
                               to: `/students/${student.id}`,
                             },
-                            {
-                              label: 'Ubah data',
-                              icon: Pencil,
-                              onSelect: () =>
-                                setDialog({ type: 'edit', student }),
-                            },
+                            ...(canManageRegistration
+                              ? [
+                                  {
+                                    label: 'Ubah data',
+                                    icon: Pencil,
+                                    onSelect: () =>
+                                      setDialog({ type: 'edit', student }),
+                                  },
+                                ]
+                              : []),
                             {
                               label:
                                 student.administrativeStatus === 'active'

@@ -1,15 +1,23 @@
 import { CalendarDays, ReceiptText, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { InvoiceStatusBadge } from '@/features/invoices/components/InvoiceShared'
-import {
-  dateLabel,
-  periodLabel,
-  rupiah,
-} from '@/features/invoices/invoice-format'
-import type { ParentInvoice } from './api'
+import { cn } from '@/lib/utils'
+import type { InvoiceListItem } from '../api/invoices-api'
+import { dateLabel, periodLabel, rupiah } from '../invoice-format'
+import { InvoiceStatusBadge } from './InvoiceShared'
 
-export function ParentInvoiceCard({ invoice }: { invoice: ParentInvoice }) {
+export function InvoiceSummaryCard({
+  invoice,
+  detailPath,
+  className,
+}: {
+  invoice: Pick<
+    InvoiceListItem,
+    'number' | 'studentName' | 'period' | 'dueDate' | 'total' | 'paymentStatus'
+  >
+  detailPath: string
+  className?: string
+}) {
   const items = [
     { icon: ReceiptText, label: 'Nomor Invoice', value: invoice.number },
     {
@@ -21,7 +29,7 @@ export function ParentInvoiceCard({ invoice }: { invoice: ParentInvoice }) {
   ]
 
   return (
-    <article className="rounded-xl bg-card p-3.5">
+    <article className={cn('rounded-xl bg-card p-3.5', className)}>
       <div className="flex items-start justify-between gap-3 [&>.invoice-badge]:shrink-0 [&>.invoice-badge]:rounded-full [&>.invoice-badge]:text-[10px] [&>.invoice-badge]:font-semibold">
         <div className="min-w-0">
           <h3 className="break-words text-sm font-bold">
@@ -56,7 +64,7 @@ export function ParentInvoiceCard({ invoice }: { invoice: ParentInvoice }) {
 
       <Button asChild size="sm" className="mt-4 w-full">
         <Link
-          to={`/parent/invoices/${invoice.id}`}
+          to={detailPath}
           aria-label={`Lihat Invoice SPP ${invoice.number} untuk ${invoice.studentName}`}
         >
           Lihat Invoice SPP

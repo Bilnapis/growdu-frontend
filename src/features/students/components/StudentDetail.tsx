@@ -8,16 +8,20 @@ import type { StudentListItem } from '@/features/students/api/students-api'
 import {
   useStudent,
   useStudentParents,
+  useStudentStudyGroups,
   useUpdateStudent,
 } from '@/features/students/hooks/use-students'
 import { ApiError } from '@/services/api-client'
+import { getStoredAuthUser } from '@/lib/auth-session'
 import { StudentCreateForm } from './StudentCreateForm'
 import { StudentInvoiceCard } from '@/features/invoices/components/StudentInvoiceCard'
 
 export function StudentDetail({ id }: { id: string }) {
+  const canManageRegistration = getStoredAuthUser()?.role === 'owner'
   const [isEditing, setIsEditing] = useState(false)
   const studentQuery = useStudent(id)
   const parentsQuery = useStudentParents(id)
+  const studyGroupsQuery = useStudentStudyGroups(id)
   const updateMutation = useUpdateStudent()
   const student = studentQuery.data
   const primaryParent = parentsQuery.data?.find((parent) => parent.isPrimary)
@@ -50,10 +54,12 @@ export function StudentDetail({ id }: { id: string }) {
 
           {editableStudent && !isError ? (
             <div className="flex flex-wrap gap-2.5">
-              <Button size="sm" onClick={() => setIsEditing(true)}>
-                <Pencil className="h-4 w-4" aria-hidden="true" />
-                Ubah Data
-              </Button>
+              {canManageRegistration ? (
+                <Button size="sm" onClick={() => setIsEditing(true)}>
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                  Ubah Data
+                </Button>
+              ) : null}
               <Button
                 size="sm"
                 variant="outline"
@@ -178,15 +184,50 @@ export function StudentDetail({ id }: { id: string }) {
             >
               <DetailSection
                 title="Kelompok aktif"
-                description="Riwayat ringkas penempatan siswa."
+                description="Kelompok belajar aktif yang diikuti siswa."
               >
-                <EmptyPanel
-                  icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}
-                  message="Data kelompok belajar belum tersedia."
-                />
+                {studyGroupsQuery.isPending ? (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    Memuat kelompok belajar…
+                  </p>
+                ) : studyGroupsQuery.isError ? (
+                  <div role="alert" className="space-y-2 text-sm">
+                    <p>Kelompok belajar belum dapat dimuat.</p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void studyGroupsQuery.refetch()}
+                    >
+                      Coba lagi
+                    </Button>
+                  </div>
+                ) : studyGroupsQuery.data.length ? (
+                  <ul className="divide-y rounded-md border bg-background px-4">
+                    {studyGroupsQuery.data.map((group) => (
+                      <li
+                        key={group.id}
+                        className="flex items-center gap-2.5 py-3 text-sm font-medium"
+                      >
+                        <BookOpen
+                          className="h-4 w-4 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <span className="min-w-0 break-words">
+                          {group.name}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <EmptyPanel
+                    icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}
+                    message="Siswa belum terdaftar di kelompok belajar aktif."
+                  />
+                )}
               </DetailSection>
 
-              <StudentInvoiceCard student={student} />
+              <StudentInvoiceCard studentId={student.id} />
             </aside>
           </div>
         </>

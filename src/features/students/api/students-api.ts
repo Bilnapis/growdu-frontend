@@ -14,21 +14,9 @@ export type StudentRegistrationInput = {
   address: string
   status: EntityStatus
   relationship: 'guardian'
-} & (
-  | {
-      parentSource: 'new'
-      newParent: {
-        name: string
-        phoneNumber: string
-        email: string
-        password: string
-      }
-    }
-  | {
-      parentSource: 'existing'
-      parentId: string
-    }
-)
+  parentSource: 'existing'
+  parentId: string
+}
 
 export type Student = {
   id: string
@@ -61,6 +49,8 @@ export type StudentListItem = Student & {
   primaryParent: StudentPrimaryParent | null
 }
 
+export type StudentStudyGroup = { id: string; name: string }
+
 export type StudentsFilters = {
   page: number
   limit: number
@@ -81,11 +71,7 @@ export type StudentUpdateInput = {
 
 export type StudentRegistrationUpdateInput = StudentUpdateInput & {
   monthlyFee?: number | null
-  parent: {
-    name: string
-    phoneNumber: string
-    email: string
-  }
+  parentId?: string
 }
 
 type PaginatedStudentsResponse = {
@@ -104,28 +90,6 @@ export type StudentsSummary = {
   inactive: number
   missingParentContact: number
   withoutGroup: number
-}
-
-export type Parent = {
-  id: string
-  tenantId: string
-  userId: string | null
-  name: string
-  phoneNumber: string
-  contactEmail: string
-  status: EntityStatus
-  createdAt: string
-  updatedAt: string
-}
-
-type PaginatedParentsResponse = {
-  data: Parent[]
-  meta: {
-    page: number
-    limit: number
-    total: number
-    totalPages: number
-  }
 }
 
 export function createStudentRegistration(input: StudentRegistrationInput) {
@@ -170,6 +134,13 @@ export function getStudentParents(id: string, signal?: AbortSignal) {
   )
 }
 
+export function getStudentStudyGroups(id: string, signal?: AbortSignal) {
+  return apiRequest<StudentStudyGroup[]>(
+    `/students/${encodeURIComponent(id)}/study-groups`,
+    { signal },
+  )
+}
+
 export function updateStudent(id: string, input: StudentUpdateInput) {
   return apiRequest<Student>(`/students/${encodeURIComponent(id)}`, {
     method: 'PATCH',
@@ -181,18 +152,11 @@ export function updateStudentRegistration(
   id: string,
   input: StudentRegistrationUpdateInput,
 ) {
-  return apiRequest<{ student: Student; parentId: string }>(
+  return apiRequest<{ student: Student; parentId: string | null }>(
     `/students/${encodeURIComponent(id)}/registration`,
     {
       method: 'PATCH',
       body: input,
     },
-  )
-}
-
-export function getActiveParents(signal?: AbortSignal) {
-  return apiRequest<PaginatedParentsResponse>(
-    '/parents?page=1&limit=100&status=active',
-    { signal },
   )
 }

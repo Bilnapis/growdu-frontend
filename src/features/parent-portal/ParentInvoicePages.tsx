@@ -24,6 +24,7 @@ import {
   InvoiceStatusBadge,
 } from '@/features/invoices/components/InvoiceShared'
 import { PaymentSubmissionProof } from '@/features/invoices/components/PaymentSubmissionProof'
+import { InvoiceSummaryCard } from '@/features/invoices/components/InvoiceSummaryCard'
 import { ApiError, apiRequest } from '@/services/api-client'
 import {
   useParentResource,
@@ -33,7 +34,6 @@ import {
 } from './api'
 import type { PaymentSubmission } from '@/features/invoices/api/payment-submissions-api'
 import { ParentPagination, ParentPanel, ParentQueryState } from './ParentShared'
-import { ParentInvoiceCard } from './ParentInvoiceCard'
 import '@/features/invoices/invoices.css'
 
 export function ParentInvoicesPage() {
@@ -56,7 +56,11 @@ export function ParentInvoicesPage() {
       >
         <div className="space-y-3">
           {query.data?.data.map((invoice) => (
-            <ParentInvoiceCard key={invoice.id} invoice={invoice} />
+            <InvoiceSummaryCard
+              key={invoice.id}
+              invoice={invoice}
+              detailPath={`/parent/invoices/${invoice.id}`}
+            />
           ))}
         </div>
         <ParentPagination page={query.data} />

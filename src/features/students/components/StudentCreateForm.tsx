@@ -1,8 +1,11 @@
 import { type FormEvent, useMemo, useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
 import * as yup from 'yup'
 
 import { Input } from '@/components/ui/input'
+import {
+  formatIndonesianPhoneNumber,
+  toIndonesianPhoneDigits,
+} from '@/lib/indonesian-phone'
 import { Select } from '@/components/ui/select'
 import { FormSection } from '@/components/ui/form-section'
 import { Label } from '@/components/ui/label'
@@ -16,7 +19,6 @@ import {
   studentGenderOptions,
 } from '@/features/students/data/student-options'
 import {
-  useActiveParents,
   useInitialStudyGroups,
   useCreateStudentRegistration,
   useUpdateStudentRegistration,
@@ -36,6 +38,7 @@ import {
   DialogFooter,
   DialogForm,
 } from '@/components/ui/dialog'
+import { StudentParentSelect, type ParentOption } from './StudentParentSelect'
 
 type StudentRegistrationForm = {
   studyGroupId: string
@@ -47,40 +50,27 @@ type StudentRegistrationForm = {
   educationLevel: string
   gender: '' | 'male' | 'female'
   address: string
-  parentSource: 'new' | 'existing'
-  existingParentId: string
-  parentName: string
-  parentPhoneNumber: string
-  parentEmail: string
   status: 'active' | 'inactive'
-  password: string
-  passwordConfirmation: string
+  parentId: string
 }
+
+type StudentFormFields = Omit<StudentRegistrationForm, 'parentId'>
 
 function getInitialForm(
   student?: StudentListItem,
   monthlyFee: number | null = null,
-): StudentRegistrationForm {
+): StudentFormFields {
   return {
     studyGroupId: '',
     monthlyFee: monthlyFee === null ? '' : String(monthlyFee),
     editing: Boolean(student),
     name: student?.name ?? '',
-    phoneNumber: student ? normalizeEditablePhone(student.phoneNumber) : '',
+    phoneNumber: toIndonesianPhoneDigits(student?.phoneNumber),
     school: student?.school ?? '',
     educationLevel: student?.educationLevel ?? '',
     gender: student?.gender ?? '',
     address: student?.address ?? '',
-    parentSource: student ? 'existing' : 'new',
-    existingParentId: student?.primaryParent?.parentId ?? 'unlinked',
-    parentName: student?.primaryParent?.parentName ?? '',
-    parentPhoneNumber: student
-      ? normalizeEditablePhone(student.primaryParent?.parentPhoneNumber ?? null)
-      : '',
-    parentEmail: student?.primaryParent?.parentContactEmail ?? '',
     status: student?.administrativeStatus ?? student?.status ?? 'active',
-    password: '',
-    passwordConfirmation: '',
   }
 }
 
@@ -127,80 +117,16 @@ const registrationSchema: yup.ObjectSchema<StudentRegistrationForm> = yup
       .oneOf(['male', 'female'], 'Jenis kelamin wajib dipilih.')
       .required('Jenis kelamin wajib dipilih.'),
     address: yup.string().trim().required('Alamat siswa wajib diisi.'),
-    parentSource: yup
-      .mixed<'new' | 'existing'>()
-      .oneOf(['new', 'existing'])
-      .required(),
-    existingParentId: yup
-      .string()
-      .defined()
-      .when(['parentSource', 'editing'], {
-        is: (source: string, editing: boolean) =>
-          source === 'existing' && !editing,
-        then: (schema) => schema.required('Pilih data orang tua.'),
-        otherwise: (schema) => schema.default('').defined(),
-      }),
-    parentName: yup
-      .string()
-      .defined()
-      .when(['parentSource', 'editing'], {
-        is: (source: string, editing: boolean) => source === 'new' || editing,
-        then: (schema) =>
-          schema
-            .trim()
-            .min(2, 'Nama orang tua wajib diisi.')
-            .required('Nama orang tua wajib diisi.'),
-        otherwise: (schema) => schema.default('').defined(),
-      }),
-    parentPhoneNumber: yup
-      .string()
-      .defined()
-      .when(['parentSource', 'editing'], {
-        is: (source: string, editing: boolean) => source === 'new' || editing,
-        then: (schema) =>
-          schema
-            .trim()
-            .min(6, 'Nomor HP orang tua minimal 6 angka.')
-            .required('Nomor HP orang tua wajib diisi.'),
-        otherwise: (schema) => schema.default('').defined(),
-      }),
-    parentEmail: yup
-      .string()
-      .defined()
-      .when(['parentSource', 'editing'], {
-        is: (source: string, editing: boolean) => source === 'new' || editing,
-        then: (schema) =>
-          schema
-            .trim()
-            .email('Format email belum valid.')
-            .required('Email orang tua wajib diisi.'),
-        otherwise: (schema) => schema.default('').defined(),
-      }),
     status: yup
       .mixed<'active' | 'inactive'>()
       .oneOf(['active', 'inactive'])
       .required(),
-    password: yup
+    parentId: yup
       .string()
       .defined()
-      .when(['parentSource', 'editing'], {
-        is: (source: string, editing: boolean) => source === 'new' && !editing,
-        then: (schema) =>
-          schema
-            .min(5, 'Kata sandi minimal 5 karakter.')
-            .required('Kata sandi wajib diisi.'),
-        otherwise: (schema) => schema.default('').defined(),
-      }),
-    passwordConfirmation: yup
-      .string()
-      .defined()
-      .when(['parentSource', 'editing'], {
-        is: (source: string, editing: boolean) => source === 'new' && !editing,
-        then: (schema) =>
-          schema
-            .oneOf([yup.ref('password')], 'Konfirmasi kata sandi tidak sama.')
-            .required('Konfirmasi kata sandi wajib diisi.'),
-        otherwise: (schema) => schema.default('').defined(),
+      .when('editing', {
+        is: false,
+        then: (schema) => schema.required('Pilih data orang tua.'),
       }),
   })
   .required()
@@ -274,15 +200,20 @@ function StudentRegistrationDialog({
     getInitialForm(student, initialMonthlyFee),
   )
   const [submitted, setSubmitted] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmation, setShowConfirmation] = useState(false)
+  const originalParent = student?.primaryParent
+    ? {
+        id: student.primaryParent.parentId,
+        name: student.primaryParent.parentName,
+        contactEmail: student.primaryParent.parentContactEmail,
+      }
+    : null
+  const [selectedParent, setSelectedParent] = useState<ParentOption | null>(
+    originalParent,
+  )
   const [formError, setFormError] = useState<string | null>(null)
   const createMutation = useCreateStudentRegistration()
   const updateMutation = useUpdateStudentRegistration()
   const isPending = createMutation.isPending || updateMutation.isPending
-  const parentsQuery = useActiveParents(
-    !isEditing && form.parentSource === 'existing',
-  )
   const groupsQuery = useInitialStudyGroups(!isEditing)
 
   const validation = useMemo<{
@@ -290,7 +221,10 @@ function StudentRegistrationDialog({
     issues: string[]
   }>(() => {
     try {
-      registrationSchema.validateSync(form, { abortEarly: false })
+      registrationSchema.validateSync(
+        { ...form, parentId: selectedParent?.id ?? '' },
+        { abortEarly: false },
+      )
       return { errors: {}, issues: [] }
     } catch (error) {
       return {
@@ -298,11 +232,11 @@ function StudentRegistrationDialog({
         issues: error instanceof yup.ValidationError ? error.errors : [],
       }
     }
-  }, [form])
+  }, [form, selectedParent])
 
-  function updateField<K extends keyof StudentRegistrationForm>(
+  function updateField<K extends keyof StudentFormFields>(
     field: K,
-    value: StudentRegistrationForm[K],
+    value: StudentFormFields[K],
   ) {
     setForm((current) => ({ ...current, [field]: value }))
     if (formError) setFormError(null)
@@ -316,7 +250,10 @@ function StudentRegistrationDialog({
 
     let value: StudentRegistrationForm
     try {
-      value = registrationSchema.validateSync(form, { abortEarly: false })
+      value = registrationSchema.validateSync(
+        { ...form, parentId: selectedParent?.id ?? '' },
+        { abortEarly: false },
+      )
     } catch (error) {
       setFormError(
         getYupValidationMessage(error, 'Periksa kembali data siswa.'),
@@ -341,18 +278,16 @@ function StudentRegistrationDialog({
         : {}),
     }
     const phoneNumber = value.phoneNumber
-      ? normalizePhone(value.phoneNumber)
+      ? formatIndonesianPhoneNumber(toIndonesianPhoneDigits(value.phoneNumber))
       : null
 
     if (student) {
       const updateInput: StudentRegistrationUpdateInput = {
         ...base,
         phoneNumber,
-        parent: {
-          name: value.parentName,
-          phoneNumber: normalizePhone(value.parentPhoneNumber),
-          email: value.parentEmail,
-        },
+        ...(value.parentId && value.parentId !== originalParent?.id
+          ? { parentId: value.parentId }
+          : {}),
       }
       updateMutation.mutate(
         { id: student.id, input: updateInput },
@@ -365,31 +300,14 @@ function StudentRegistrationDialog({
       return
     }
 
-    const registrationBase = {
+    const input: StudentRegistrationInput = {
       ...base,
       ...(value.studyGroupId ? { studyGroupId: value.studyGroupId } : {}),
       ...(phoneNumber ? { phoneNumber } : {}),
+      relationship: 'guardian',
+      parentSource: 'existing',
+      parentId: value.parentId,
     }
-
-    const input: StudentRegistrationInput =
-      value.parentSource === 'new'
-        ? {
-            ...registrationBase,
-            relationship: 'guardian',
-            parentSource: 'new',
-            newParent: {
-              name: value.parentName,
-              phoneNumber: normalizePhone(value.parentPhoneNumber),
-              email: value.parentEmail,
-              password: value.password,
-            },
-          }
-        : {
-            ...registrationBase,
-            relationship: 'guardian',
-            parentSource: 'existing',
-            parentId: value.existingParentId,
-          }
 
     createMutation.mutate(input, {
       onSuccess: onClose,
@@ -520,131 +438,19 @@ function StudentRegistrationDialog({
 
             <FormSection
               title="Data Orang Tua"
-              description="Tambahkan orang tua baru atau gunakan data orang tua yang sudah terdaftar."
+              description="Pilih orang tua utama dari daftar orang tua bimbel."
             >
-              {!isEditing ? (
-                <ParentSourceTabs
-                  value={form.parentSource}
-                  onChange={(value) => updateField('parentSource', value)}
-                />
-              ) : null}
-              {isEditing ? (
-                <div className="grid gap-3.5 md:grid-cols-2">
-                  <FormField
-                    id="parent-name"
-                    label="Nama orang tua"
-                    placeholder="Masukkan nama orang tua"
-                    required
-                    value={form.parentName}
-                    error={visibleErrors.parentName}
-                    onChange={(value) => updateField('parentName', value)}
-                  />
-                  <FormField
-                    id="parent-phone"
-                    label="Nomor HP orang tua"
-                    required
-                    value={form.parentPhoneNumber}
-                    error={visibleErrors.parentPhoneNumber}
-                    type="tel"
-                    isPhone
-                    onChange={(value) =>
-                      updateField('parentPhoneNumber', value)
-                    }
-                  />
-                  <FormField
-                    id="parent-email"
-                    label="Email orang tua"
-                    required
-                    value={form.parentEmail}
-                    error={visibleErrors.parentEmail}
-                    type="email"
-                    onChange={(value) => updateField('parentEmail', value)}
-                  />
-                </div>
-              ) : form.parentSource === 'new' ? (
-                <div className="grid gap-3.5 md:grid-cols-2">
-                  <FormField
-                    id="parent-name"
-                    label="Nama orang tua"
-                    placeholder="Masukkan nama orang tua"
-                    required
-                    value={form.parentName}
-                    error={visibleErrors.parentName}
-                    onChange={(value) => updateField('parentName', value)}
-                  />
-                  <FormField
-                    id="parent-phone"
-                    label="Nomor HP orang tua"
-                    placeholder="85123456789"
-                    required
-                    value={form.parentPhoneNumber}
-                    error={visibleErrors.parentPhoneNumber}
-                    type="tel"
-                    isPhone
-                    onChange={(value) =>
-                      updateField('parentPhoneNumber', value)
-                    }
-                  />
-                  <FormField
-                    id="parent-email"
-                    label="Email orang tua"
-                    placeholder="Masukkan email orang tua"
-                    required
-                    value={form.parentEmail}
-                    error={visibleErrors.parentEmail}
-                    type="email"
-                    onChange={(value) => updateField('parentEmail', value)}
-                  />
-                  <PasswordField
-                    id="parent-password"
-                    label="Kata sandi"
-                    value={form.password}
-                    visible={showPassword}
-                    error={visibleErrors.password}
-                    onToggle={() => setShowPassword((current) => !current)}
-                    onChange={(value) => updateField('password', value)}
-                  />
-                  <PasswordField
-                    id="parent-password-confirmation"
-                    label="Konfirmasi kata sandi"
-                    value={form.passwordConfirmation}
-                    visible={showConfirmation}
-                    error={visibleErrors.passwordConfirmation}
-                    onToggle={() => setShowConfirmation((current) => !current)}
-                    onChange={(value) =>
-                      updateField('passwordConfirmation', value)
-                    }
-                  />
-                </div>
-              ) : (
-                <div>
-                  <SelectField
-                    id="existing-parent"
-                    label="Data orang tua"
-                    required
-                    value={form.existingParentId}
-                    error={visibleErrors.existingParentId}
-                    disabled={parentsQuery.isPending || parentsQuery.isError}
-                    onChange={(value) => updateField('existingParentId', value)}
-                    options={(parentsQuery.data?.data ?? []).map((parent) => ({
-                      value: parent.id,
-                      label: `${parent.name} · ${parent.contactEmail}`,
-                    }))}
-                    placeholder={
-                      parentsQuery.isPending
-                        ? 'Memuat data orang tua...'
-                        : parentsQuery.isError
-                          ? 'Data orang tua gagal dimuat'
-                          : 'Pilih orang tua'
-                    }
-                  />
-                  {parentsQuery.data?.data.length === 0 ? (
-                    <p className="mt-2 text-xs text-[var(--color-muted)]">
-                      Belum ada data orang tua aktif. Pilih “Orang tua baru”.
-                    </p>
-                  ) : null}
-                </div>
-              )}
+              <StudentParentSelect
+                selected={selectedParent}
+                original={originalParent}
+                required={!isEditing}
+                disabled={isPending}
+                error={visibleErrors.parentId}
+                onSelect={(parent) => {
+                  setSelectedParent(parent)
+                  setFormError(null)
+                }}
+              />
             </FormSection>
 
             {!isEditing ? (
@@ -778,59 +584,6 @@ function FormField({
   )
 }
 
-function PasswordField({
-  id,
-  label,
-  value,
-  visible,
-  error,
-  onChange,
-  onToggle,
-}: {
-  id: string
-  label: string
-  value: string
-  visible: boolean
-  error?: string
-  onChange: (value: string) => void
-  onToggle: () => void
-}) {
-  const Icon = visible ? EyeOff : Eye
-  return (
-    <div className="grid gap-[7px]">
-      <FieldLabel id={id} label={label} required />
-      <div className="relative">
-        <Input
-          id={id}
-          value={value}
-          type={visible ? 'text' : 'password'}
-          placeholder={
-            label === 'Kata sandi' ? 'Masukkan kata sandi' : 'Ulangi kata sandi'
-          }
-          aria-required="true"
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
-          className={`h-[42px] pr-10 text-sm ${error ? 'border-[var(--color-danger)] focus-visible:ring-[var(--color-danger)]' : 'border-[var(--color-border)]'}`}
-          onChange={(event) => onChange(event.target.value)}
-        />
-        <button
-          type="button"
-          className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded text-[var(--color-muted)] focus-visible:ring-2 focus-visible:ring-primary"
-          aria-label={
-            visible
-              ? `Sembunyikan ${label.toLowerCase()}`
-              : `Tampilkan ${label.toLowerCase()}`
-          }
-          onClick={onToggle}
-        >
-          <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-        </button>
-      </div>
-      <FieldError id={id} error={error} />
-    </div>
-  )
-}
-
 function SelectField({
   id,
   label,
@@ -912,64 +665,17 @@ function FieldError({ id, error }: { id: string; error?: string }) {
   ) : null
 }
 
-function ParentSourceTabs({
-  value,
-  onChange,
-}: {
-  value: 'new' | 'existing'
-  onChange: (value: 'new' | 'existing') => void
-}) {
-  return (
-    <div
-      role="tablist"
-      aria-label="Sumber data orang tua"
-      className="mb-3.5 grid grid-cols-2 overflow-hidden rounded border border-[var(--color-border)] bg-white"
-    >
-      {(
-        [
-          ['new', 'Data baru'],
-          ['existing', 'Data yang sudah ada'],
-        ] as const
-      ).map(([source, label]) => {
-        const selected = value === source
-
-        return (
-          <button
-            key={source}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            className={`min-h-10 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
-              selected
-                ? 'rounded bg-primary text-white'
-                : 'bg-white text-[var(--color-muted)] hover:bg-[var(--color-gray-50)] hover:text-[var(--color-text)]'
-            }`}
-            onClick={() => onChange(source)}
-          >
-            {label}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-function normalizePhone(value: string) {
-  return `+62${value.replace(/\D/g, '').replace(/^(?:62|0+)/, '')}`
-}
-
-function normalizeEditablePhone(value: string | null) {
-  return value?.replace(/\D/g, '').replace(/^(?:62|0+)/, '') ?? ''
-}
-
 function getMutationError(error: unknown, isEditing: boolean) {
+  if (error instanceof ApiError && error.status === 404) {
+    return 'Siswa, orang tua, atau kelompok yang dipilih sudah tidak tersedia. Muat ulang data lalu coba lagi.'
+  }
   if (!isEditing && error instanceof ApiError && error.status === 409) {
-    return 'Data belum dapat disimpan. Periksa apakah email orang tua sudah digunakan atau konfigurasi kelompok masih berlaku.'
+    return 'Data belum dapat disimpan. Periksa kembali pilihan orang tua dan konfigurasi kelompok.'
   }
   if (error instanceof ApiError && error.status === 403) {
     return isEditing
       ? 'Anda tidak memiliki izin untuk mengubah data siswa.'
-      : 'Hanya pemilik bimbel yang dapat menambahkan siswa dan akun orang tua.'
+      : 'Hanya pemilik bimbel yang dapat menambahkan siswa.'
   }
   return isEditing
     ? 'Data siswa belum dapat diperbarui. Silakan coba lagi.'
