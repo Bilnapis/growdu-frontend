@@ -50,6 +50,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly details?: unknown,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -132,6 +133,7 @@ export async function apiRequest<TResponse>(
             throw new ApiError(
               getErrorMessage(retryError.response?.data),
               retryStatus,
+              getErrorDetails(retryError.response?.data),
             )
           }
 
@@ -146,6 +148,7 @@ export async function apiRequest<TResponse>(
       throw new ApiError(
         getErrorMessage(error.response?.data),
         status,
+        getErrorDetails(error.response?.data),
       )
     }
 
@@ -300,6 +303,12 @@ function getErrorMessage(payload: unknown) {
 
 function isString(value: unknown): value is string {
   return typeof value === 'string'
+}
+
+function getErrorDetails(payload: unknown): unknown {
+  return typeof payload === 'object' && payload !== null && 'details' in payload
+    ? payload.details
+    : undefined
 }
 
 function isFormData(value: unknown): value is FormData {

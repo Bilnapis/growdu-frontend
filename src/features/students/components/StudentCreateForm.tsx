@@ -1,4 +1,4 @@
-import { type FormEvent, useMemo, useState } from 'react'
+import { type FormEvent, type ReactNode, useMemo, useState } from 'react'
 import * as yup from 'yup'
 
 import { Input } from '@/components/ui/input'
@@ -134,9 +134,11 @@ const registrationSchema: yup.ObjectSchema<StudentRegistrationForm> = yup
 export function StudentCreateForm({
   student,
   onClose,
+  headerActions,
 }: {
   student?: StudentListItem
   onClose: () => void
+  headerActions?: ReactNode
 }) {
   const canEditBilling = getStoredAuthUser()?.role === 'owner'
   const billingQuery = useBillingProfile(
@@ -180,6 +182,7 @@ export function StudentCreateForm({
       onClose={onClose}
       canEditBilling={canEditBilling}
       initialMonthlyFee={billingQuery.data?.monthlyFee ?? null}
+      headerActions={headerActions}
     />
   )
 }
@@ -189,11 +192,13 @@ function StudentRegistrationDialog({
   onClose,
   canEditBilling,
   initialMonthlyFee,
+  headerActions,
 }: {
   student?: StudentListItem
   onClose: () => void
   canEditBilling: boolean
   initialMonthlyFee: number | null
+  headerActions?: ReactNode
 }) {
   const isEditing = Boolean(student)
   const [form, setForm] = useState(() =>
@@ -323,6 +328,13 @@ function StudentRegistrationDialog({
       title={isEditing ? 'Ubah Data Siswa' : 'Tambah Siswa'}
       isPending={isPending}
       onDismiss={onClose}
+      headerActions={
+        headerActions ? (
+          <fieldset disabled={isPending} className="shrink-0">
+            {headerActions}
+          </fieldset>
+        ) : undefined
+      }
     >
       <DialogForm onSubmit={handleSubmit} noValidate>
         <DialogBody>
@@ -438,7 +450,7 @@ function StudentRegistrationDialog({
 
             <FormSection
               title="Data Orang Tua"
-              description="Pilih orang tua utama dari daftar orang tua bimbel."
+              description="Pilih orang tua dari daftar orang tua."
             >
               <StudentParentSelect
                 selected={selectedParent}

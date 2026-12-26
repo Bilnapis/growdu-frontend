@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { studentsQueryKey } from '@/features/students/hooks/use-students'
 import {
   createParent,
-  createParentAccount,
   getLinkedStudents,
   getParent,
   getParents,
@@ -69,18 +68,5 @@ export function useSaveParent() {
         queryClient.invalidateQueries({ queryKey: ['invoices'] }),
       ])
     },
-  })
-}
-
-export function useCreateParentAccount(id: string) {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (input: { email: string; password: string }) =>
-      createParentAccount(id, input),
-    onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: [...parentsQueryKey, 'detail', id],
-      }),
   })
 }

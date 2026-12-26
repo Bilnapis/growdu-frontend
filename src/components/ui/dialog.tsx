@@ -28,6 +28,7 @@ type DialogProps = {
   size?: 'default' | 'small' | 'medium'
   placement?: 'center' | 'left'
   headerLeading?: ReactNode
+  headerActions?: ReactNode
   showCloseButton?: boolean
 }
 
@@ -44,6 +45,7 @@ export function Dialog({
   size = 'default',
   placement = 'center',
   headerLeading,
+  headerActions,
   showCloseButton = true,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -129,6 +131,7 @@ export function Dialog({
             </p>
           ) : null}
         </div>
+        {headerActions}
         {showCloseButton ? (
           <Button
             type="button"

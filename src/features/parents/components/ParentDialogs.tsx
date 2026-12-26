@@ -18,6 +18,7 @@ import {
   toIndonesianPhoneDigits,
 } from '@/lib/indonesian-phone'
 import type { EntityStatus } from '@/features/students/api/students-api'
+import { getStoredAuthUser } from '@/lib/auth-session'
 import { getYupValidationMessage } from '@/lib/yup-validation'
 import { ApiError } from '@/services/api-client'
 import type {
@@ -26,11 +27,7 @@ import type {
   ParentInput,
   ParentSaveInput,
 } from '../api/parents-api'
-import {
-  useCreateParentAccount,
-  useParent,
-  useSaveParent,
-} from '../hooks/use-parents'
+import { useParent, useSaveParent } from '../hooks/use-parents'
 import { ParentChildrenSelect } from './ParentChildrenSelect'
 
 const profileSchema: yup.ObjectSchema<ParentInput> = yup.object({
@@ -61,23 +58,16 @@ const profileSchema: yup.ObjectSchema<ParentInput> = yup.object({
     .required('Pilih status orang tua.'),
 })
 
-const accountSchema = yup.object({
-  email: yup
-    .string()
-    .trim()
-    .lowercase()
-    .required('Email login wajib diisi.')
-    .email('Format email login belum valid.')
-    .max(150, 'Email login maksimal 150 karakter.'),
-  password: yup
+const portalPasswordSchema = yup.object({
+  portalPassword: yup
     .string()
     .required('Kata sandi wajib diisi.')
     .min(12, 'Kata sandi minimal 12 karakter.')
     .max(128, 'Kata sandi maksimal 128 karakter.'),
-  confirmation: yup
+  passwordConfirmation: yup
     .string()
     .required('Ulangi kata sandi.')
-    .oneOf([yup.ref('password')], 'Konfirmasi kata sandi tidak sama.'),
+    .oneOf([yup.ref('portalPassword')], 'Konfirmasi kata sandi tidak sama.'),
 })
 
 export function ParentFormDialog({
@@ -94,6 +84,8 @@ export function ParentFormDialog({
   const [selectedChildren, setSelectedChildren] = useState<ParentChild[]>()
   const parentDetails = useParent(parent?.id ?? '')
   const canSave = !parent || Boolean(parentDetails.data)
+  const canManagePortal = getStoredAuthUser()?.role === 'owner'
+  const hasPortalAccount = Boolean((parentDetails.data ?? parent)?.userId)
   const mutation = useSaveParent()
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -104,10 +96,22 @@ export function ParentFormDialog({
     const data = Object.fromEntries(new FormData(event.currentTarget))
     let input: ParentSaveInput
     try {
-      const profile = profileSchema.validateSync(data)
+      const profile = profileSchema.validateSync(data, { stripUnknown: true })
+      let portalPassword: string | undefined
+      if (
+        canManagePortal &&
+        (data.portalPassword || data.passwordConfirmation)
+      ) {
+        portalPassword = portalPasswordSchema.validateSync(data).portalPassword
+        if (!hasPortalAccount && profile.status === 'inactive') {
+          setValidation('Aktifkan profil orang tua untuk membuat akun portal.')
+          return
+        }
+      }
       input = {
         ...profile,
         phoneNumber: formatIndonesianPhoneNumber(profile.phoneNumber),
+        ...(portalPassword ? { portalPassword } : {}),
         ...(selectedChildren
           ? { studentIds: selectedChildren.map(({ id }) => id) }
           : {}),
@@ -186,6 +190,51 @@ export function ParentFormDialog({
                 </ParentField>
               </div>
             </FormSection>
+            {canManagePortal ? (
+              <FormSection
+                title="Akun Portal"
+                description={
+                  hasPortalAccount
+                    ? 'Kosongkan kata sandi jika tidak ingin mengubahnya.'
+                    : 'Isi kata sandi untuk membuat akun portal dengan email kontak sebagai email login.'
+                }
+              >
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <ParentField
+                    id={`${id}-password`}
+                    label={hasPortalAccount ? 'Kata sandi baru' : 'Kata sandi'}
+                  >
+                    <Input
+                      id={`${id}-password`}
+                      name="portalPassword"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={12}
+                      maxLength={128}
+                      aria-describedby={`${id}-password-hint`}
+                    />
+                    <p
+                      id={`${id}-password-hint`}
+                      className="text-xs text-muted-foreground"
+                    >
+                      Minimal 12 karakter.
+                    </p>
+                  </ParentField>
+                  <ParentField
+                    id={`${id}-confirmation`}
+                    label="Konfirmasi kata sandi"
+                  >
+                    <Input
+                      id={`${id}-confirmation`}
+                      name="passwordConfirmation"
+                      type="password"
+                      autoComplete="new-password"
+                      maxLength={128}
+                    />
+                  </ParentField>
+                </div>
+              </FormSection>
+            ) : null}
             <FormSection
               title="Data Anak"
               description="Pilih satu atau beberapa siswa. Menghapus siswa dari pilihan akan memutus hubungannya setelah disimpan."
@@ -293,115 +342,6 @@ export function ParentStatusDialog({
   )
 }
 
-export function ParentAccountDialog({
-  parent,
-  onClose,
-  onSaved,
-}: {
-  parent: Parent
-  onClose: () => void
-  onSaved: () => void
-}) {
-  const id = useId()
-  const [validation, setValidation] = useState('')
-  const mutation = useCreateParentAccount(parent.id)
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (mutation.isPending) return
-    mutation.reset()
-    setValidation('')
-    const data = Object.fromEntries(new FormData(event.currentTarget))
-    let input: yup.InferType<typeof accountSchema>
-    try {
-      input = accountSchema.validateSync(data)
-    } catch (error) {
-      setValidation(
-        getYupValidationMessage(error, 'Periksa kembali data akun.'),
-      )
-      return
-    }
-    mutation.mutate(
-      { email: input.email, password: input.password },
-      { onSuccess: onSaved },
-    )
-  }
-
-  return (
-    <Dialog
-      title="Buat Akun Portal"
-      size="small"
-      onDismiss={onClose}
-      isPending={mutation.isPending}
-    >
-      <DialogForm onSubmit={submit}>
-        <DialogBody>
-          <p className="text-sm text-muted-foreground">
-            Atur akses portal untuk {parent.name}.
-          </p>
-          <fieldset disabled={mutation.isPending} className="mt-4 grid gap-3.5">
-            <ParentField id={`${id}-email`} label="Email login">
-              <Input
-                id={`${id}-email`}
-                name="email"
-                type="email"
-                defaultValue={parent.contactEmail}
-                autoComplete="username"
-                required
-                maxLength={150}
-              />
-            </ParentField>
-            <ParentField id={`${id}-password`} label="Kata sandi">
-              <Input
-                id={`${id}-password`}
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={12}
-                maxLength={128}
-                aria-describedby={`${id}-password-hint`}
-              />
-              <p
-                id={`${id}-password-hint`}
-                className="text-xs text-muted-foreground"
-              >
-                Gunakan minimal 12 karakter.
-              </p>
-            </ParentField>
-            <ParentField
-              id={`${id}-confirmation`}
-              label="Konfirmasi kata sandi"
-            >
-              <Input
-                id={`${id}-confirmation`}
-                name="confirmation"
-                type="password"
-                autoComplete="new-password"
-                required
-                maxLength={128}
-              />
-            </ParentField>
-            <DialogError
-              message={
-                validation ||
-                (mutation.isError
-                  ? parentMutationError(mutation.error, true)
-                  : '')
-              }
-            />
-          </fieldset>
-        </DialogBody>
-        <SaveFooter
-          onClose={onClose}
-          pending={mutation.isPending}
-          label="Buat Akun"
-        />
-      </DialogForm>
-    </Dialog>
-  )
-}
-
 function ParentField({
   id,
   label,
@@ -458,14 +398,12 @@ function DialogError({ message }: { message: string }) {
   ) : null
 }
 
-function parentMutationError(error: unknown, account = false) {
+function parentMutationError(error: unknown) {
   const status = error instanceof ApiError ? error.status : undefined
   if (status === 401 || status === 403)
     return 'Anda tidak memiliki izin untuk menyimpan perubahan ini.'
   if (status === 404) return 'Data yang dipilih sudah tidak tersedia.'
-  if (status === 409 && account)
-    return 'Akun belum dapat dibuat. Periksa status profil dan ketersediaan email login.'
-  return account
-    ? 'Akun portal belum dapat dibuat. Silakan coba lagi.'
-    : 'Data orang tua belum dapat disimpan. Silakan coba lagi.'
+  if (status === 409)
+    return 'Akun portal belum dapat dibuat. Pastikan profil aktif dan email kontak belum dipakai untuk login.'
+  return 'Data orang tua belum dapat disimpan. Silakan coba lagi.'
 }

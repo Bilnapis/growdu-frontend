@@ -10,7 +10,7 @@ import {
   Users,
   UsersRound,
 } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Outlet, useNavigate } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
@@ -33,7 +33,10 @@ import {
   useUpdateStudent,
 } from '@/features/students/hooks/use-students'
 import { ApiError } from '@/services/api-client'
+import { useCurrentUser } from '@/hooks/use-current-user'
 import { getStoredAuthUser } from '@/lib/auth-session'
+import { hasMenuAccess } from '@/lib/menu-access'
+import { getStoredSelectedTenantId } from '@/lib/tenant-session'
 import { StudentCreateForm } from './StudentCreateForm'
 
 type DialogState = { type: 'edit'; student: StudentListItem } | null
@@ -43,7 +46,17 @@ const cellClass = 'px-[18px] py-3'
 
 export function StudentManagement() {
   const navigate = useNavigate()
-  const canManageRegistration = getStoredAuthUser()?.role === 'owner'
+  const user = getStoredAuthUser()
+  const currentUser = useCurrentUser()
+  const canManageRegistration = user?.role === 'owner'
+  const tenantId =
+    user?.role === 'owner' ? getStoredSelectedTenantId(user.id) : user?.tenantId
+  const canImport =
+    Boolean(tenantId) &&
+    hasMenuAccess(
+      user?.role === 'operator' ? (currentUser.data ?? null) : user,
+      'students',
+    )
   const [filters, setFilters] = useState<StudentsFilters>({
     page: 1,
     limit: pageSize,
@@ -139,8 +152,15 @@ export function StudentManagement() {
             Kelola siswa aktif, kontak orang tua, dan status belajar.
           </p>
         </div>
-        {canManageRegistration ? (
-          <AddButton onClick={() => void navigate('/students/new')}>
+        {canManageRegistration || canImport ? (
+          <AddButton
+            type="button"
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              event.currentTarget.focus()
+              void navigate('/students/new')
+            }}
+          >
             Tambah Siswa
           </AddButton>
         ) : null}
@@ -244,8 +264,8 @@ export function StudentManagement() {
                     {[
                       'Nama Siswa',
                       'Jenjang / Sekolah',
-                      'Orang Tua',
-                      'Kontak',
+                      'Nama Orang Tua',
+                      'Kontak Orang Tua',
                       'Alamat',
                       'Kelompok',
                       'Status',
@@ -389,6 +409,13 @@ export function StudentManagement() {
           onClose={() => setDialog(null)}
         />
       ) : null}
+      <Outlet
+        context={(count: number) => {
+          setActionError('')
+          setFilters((current) => ({ ...current, page: 1 }))
+          setNotice(`${count} profil siswa berhasil ditambahkan.`)
+        }}
+      />
     </div>
   )
 }

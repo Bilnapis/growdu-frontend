@@ -1,11 +1,5 @@
 import { useState } from 'react'
-import {
-  Pencil,
-  UserCheck,
-  UserRoundPlus,
-  UserRoundX,
-  Users,
-} from 'lucide-react'
+import { Pencil, UserCheck, UserRoundX, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
@@ -13,14 +7,9 @@ import { Card } from '@/components/ui/card'
 import { DetailBackLink } from '@/components/ui/detail-back-link'
 import { TableEmptyState } from '@/components/ui/table-empty-state'
 import { TablePagination } from '@/components/ui/table-pagination'
-import { getStoredAuthUser } from '@/lib/auth-session'
 import type { LinkedParentStudent, Parent } from '../api/parents-api'
 import { useLinkedParentStudents, useParent } from '../hooks/use-parents'
-import {
-  ParentAccountDialog,
-  ParentFormDialog,
-  ParentStatusDialog,
-} from './ParentDialogs'
+import { ParentFormDialog, ParentStatusDialog } from './ParentDialogs'
 import { ParentLoadError, ParentStatusBadge } from './ParentStates'
 
 const relationshipLabels: Record<LinkedParentStudent['relationship'], string> =
@@ -38,7 +27,7 @@ export function ParentDetail({
   created: boolean
 }) {
   const [dialog, setDialog] = useState<{
-    kind: 'edit' | 'status' | 'account'
+    kind: 'edit' | 'status'
     parent: Parent
   } | null>(null)
   const [notice, setNotice] = useState(
@@ -50,11 +39,6 @@ export function ParentDetail({
   const parent = parentQuery.data
   const students = studentsQuery.data?.data ?? []
   const meta = studentsQuery.data?.meta
-  const canCreateAccount =
-    getStoredAuthUser()?.role === 'owner' &&
-    parent?.status === 'active' &&
-    parent.userId === null
-
   function saveProfile(updated: Parent) {
     setNotice(
       dialog?.kind === 'status'
@@ -148,34 +132,6 @@ export function ParentDetail({
           </Card>
 
           <Card
-            className="flex flex-wrap items-center justify-between gap-3 p-5 shadow-none"
-            aria-labelledby="parent-account-heading"
-          >
-            <div>
-              <h2 id="parent-account-heading" className="text-lg font-bold">
-                Akun Portal
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {parent.userId
-                  ? parent.status === 'active'
-                    ? 'Akun sudah dibuat.'
-                    : 'Akun sudah dibuat. Akses portal dinonaktifkan.'
-                  : 'Akun belum dibuat.'}
-              </p>
-            </div>
-            {canCreateAccount ? (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setDialog({ kind: 'account', parent })}
-              >
-                <UserRoundPlus className="h-4 w-4" aria-hidden="true" /> Buat
-                Akun Portal
-              </Button>
-            ) : null}
-          </Card>
-
-          <Card
             className="p-5 shadow-none"
             aria-labelledby="parent-students-heading"
           >
@@ -255,16 +211,6 @@ export function ParentDetail({
           parent={dialog.parent}
           onClose={() => setDialog(null)}
           onSaved={saveProfile}
-        />
-      ) : null}
-      {dialog?.kind === 'account' ? (
-        <ParentAccountDialog
-          parent={dialog.parent}
-          onClose={() => setDialog(null)}
-          onSaved={() => {
-            setNotice('Akun portal orang tua berhasil dibuat.')
-            setDialog(null)
-          }}
         />
       ) : null}
     </div>

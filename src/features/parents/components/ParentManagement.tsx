@@ -223,9 +223,7 @@ export function ParentManagement() {
                           ))}
                         </ul>
                       ) : (
-                        <span className="text-muted-foreground">
-                          Belum ada anak
-                        </span>
+                        <span className="text-muted-foreground">-</span>
                       )}
                     </td>
                     <td className="whitespace-nowrap px-[18px] py-3">

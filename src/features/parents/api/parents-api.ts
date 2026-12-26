@@ -13,7 +13,10 @@ export type ParentInput = {
   status: EntityStatus
 }
 
-export type ParentSaveInput = ParentInput & { studentIds?: string[] }
+export type ParentSaveInput = ParentInput & {
+  studentIds?: string[]
+  portalPassword?: string
+}
 
 export type Parent = ParentInput & {
   id: string
@@ -90,16 +93,6 @@ export function createParent(input: ParentSaveInput) {
 export function updateParent(id: string, input: Partial<ParentSaveInput>) {
   return apiRequest<Parent>(`/parents/${encodeURIComponent(id)}`, {
     method: 'PATCH',
-    body: input,
-  })
-}
-
-export function createParentAccount(
-  id: string,
-  input: { email: string; password: string },
-) {
-  return apiRequest<unknown>(`/parents/${encodeURIComponent(id)}/account`, {
-    method: 'POST',
     body: input,
   })
 }

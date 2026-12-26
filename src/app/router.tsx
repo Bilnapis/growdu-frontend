@@ -295,11 +295,7 @@ export const router = createBrowserRouter([
                         children: [
                           {
                             path: 'new',
-                            element: (
-                              <OwnerRoute>
-                                <StudentCreatePage />
-                              </OwnerRoute>
-                            ),
+                            element: <StudentCreatePage />,
                           },
                         ],
                       },
