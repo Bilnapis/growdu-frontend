@@ -1,4 +1,4 @@
-import { type FormEvent, useMemo, useState } from 'react'
+import { type FormEvent, type ReactNode, useMemo, useState } from 'react'
 import { CheckCircle2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import * as yup from 'yup'
@@ -130,9 +130,11 @@ function createTutorSchema(
 export function TutorForm({
   tutor,
   onClose,
+  headerActions,
 }: {
   tutor?: Tutor
   onClose?: () => void
+  headerActions?: (isPending: boolean) => ReactNode
 }) {
   const navigate = useNavigate()
   const createMutation = useCreateTutor()
@@ -249,6 +251,7 @@ export function TutorForm({
       title={tutor ? 'Ubah Data Tentor' : 'Tambah Tentor'}
       isPending={isPending}
       onDismiss={closeForm}
+      headerActions={headerActions?.(isPending)}
     >
       <DialogForm onSubmit={handleSubmit}>
         <DialogBody>

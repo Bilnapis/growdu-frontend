@@ -225,7 +225,7 @@ export function SidebarClient({
                 <button
                   type="button"
                   className={cn(
-                    'flex w-full items-center gap-2.5 rounded-md px-4 py-3 text-left text-[13px] font-semibold leading-[1.3] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                    'flex w-full items-center gap-2.5 rounded-md px-4 py-3.5 text-left text-[13px] font-semibold leading-[1.3] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                     collapsed && 'lg:justify-center',
                     isActive
                       ? 'bg-primary text-white'

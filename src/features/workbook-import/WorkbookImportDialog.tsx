@@ -34,6 +34,7 @@ const fileType =
 
 type WorkbookImportDialogProps<Row> = {
   title: string
+  description?: string
   recordLabel: string
   saveLabel: string
   templateFileName: string
@@ -52,6 +53,7 @@ type WorkbookImportDialogProps<Row> = {
 export function WorkbookImportDialog<Row>({
   title,
   recordLabel,
+  description = `Unduh template, isi data ${recordLabel}, lalu periksa file sebelum menyimpan.`,
   saveLabel,
   templateFileName,
   recordsPageLabel,
@@ -152,7 +154,7 @@ export function WorkbookImportDialog<Row>({
     <Dialog
       className="max-w-[1080px]"
       title={title}
-      description={`Unduh template, isi data ${recordLabel}, lalu periksa file sebelum menyimpan.`}
+      description={description}
       onDismiss={onClose}
       isPending={pending}
       initialFocusSelector="[data-workbook-template]"

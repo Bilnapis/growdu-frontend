@@ -32,6 +32,7 @@ type TutorManagementProps = {
     status?: TutorStatus
   }
   onFiltersChange: (filters: TutorManagementProps['filters']) => void
+  importedCount: number | null
 }
 
 const pageSize = 5
@@ -39,6 +40,7 @@ const pageSize = 5
 export function TutorManagement({
   filters,
   onFiltersChange,
+  importedCount,
 }: TutorManagementProps) {
   const navigate = useNavigate()
   const tutorsQuery = useTutors({ ...filters, limit: pageSize })
@@ -136,6 +138,15 @@ export function TutorManagement({
           tone="danger"
         />
       </SummaryCardGrid>
+
+      {importedCount !== null ? (
+        <p
+          role="status"
+          className="mt-3 rounded-md bg-[var(--color-success-bg)] px-3 py-2 text-sm text-[var(--color-success)]"
+        >
+          {importedCount} tentor berhasil diimpor.
+        </p>
+      ) : null}
 
       <section className="relative mt-5 min-h-[560px] rounded-lg border bg-card p-4 text-card-foreground shadow-none sm:p-[18px]">
         <form
