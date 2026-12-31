@@ -96,6 +96,9 @@ export function StudyGroupDetail({ id }: { id: string }) {
             <h1 className="break-words text-2xl font-bold leading-[1.35]">
               {group.name}
             </h1>
+            <p className="break-words text-sm">
+              Mata Pelajaran: {group.subject ?? '—'}
+            </p>
           </div>
 
           <div className="study-group-detail__actions">

@@ -201,7 +201,7 @@ export function StudyGroupManagement({
                     <td
                       className={`${tableCellClass} min-w-[150px] font-medium`}
                     >
-                      {group.subjects.join(', ') || '—'}
+                      {group.subject ?? '—'}
                     </td>
                     <td
                       className={`${tableCellClass} min-w-[150px] font-semibold`}

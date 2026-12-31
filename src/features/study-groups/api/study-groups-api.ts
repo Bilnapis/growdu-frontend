@@ -45,7 +45,7 @@ export type StudyGroup = {
   id: string
   tenantId: string
   name: string
-  subjects: string[]
+  subject: string | null
   schedules: StudyGroupSchedule[]
   studentCount: number
   studentIds: string[]
@@ -61,6 +61,7 @@ export type StudyGroupInput = {
   effectiveFrom: string
   effectiveUntil: string
   name: string
+  subject: string
   schedules: Array<{
     id?: string
     tutorId: string

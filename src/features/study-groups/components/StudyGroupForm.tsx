@@ -53,6 +53,7 @@ const newSchedule = (): ScheduleDraft => ({
 export function StudyGroupForm({ group }: { group?: StudyGroup }) {
   const navigate = useNavigate()
   const [name, setName] = useState(group?.name ?? '')
+  const [subject, setSubject] = useState(group?.subject ?? '')
   const [effectiveFrom, setEffectiveFrom] = useState(todayInJakarta())
   const [effectiveUntil, setEffectiveUntil] = useState(
     shiftDate(todayInJakarta(), 180),
@@ -84,8 +85,10 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
   const create = useCreateStudyGroup()
   const update = useUpdateStudyGroup()
   const pending = create.isPending || update.isPending
+  const subjectMissing = !subject.trim()
   const invalid =
     !name.trim() ||
+    subjectMissing ||
     !effectiveFrom ||
     !effectiveUntil ||
     effectiveFrom > effectiveUntil ||
@@ -141,6 +144,7 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
     if (invalid || pending) return
     const payload = {
       name: name.trim(),
+      subject: subject.trim(),
       schedules,
       studentIds,
       effectiveFrom,
@@ -195,6 +199,31 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
                 role="alert"
               >
                 Nama kelompok wajib diisi.
+              </p>
+            ) : null}
+            <Field label="Mata Pelajaran" htmlFor="group-subject" required>
+              <Input
+                id="group-subject"
+                value={subject}
+                placeholder="Masukkan mata pelajaran"
+                onChange={(event) => setSubject(event.target.value)}
+                required
+                maxLength={255}
+                aria-invalid={submitted && subjectMissing}
+                aria-describedby={
+                  submitted && subjectMissing
+                    ? 'group-subject-error'
+                    : undefined
+                }
+              />
+            </Field>
+            {submitted && subjectMissing ? (
+              <p
+                id="group-subject-error"
+                className="study-group-form__error"
+                role="alert"
+              >
+                Mata pelajaran wajib diisi.
               </p>
             ) : null}
           </section>
