@@ -441,6 +441,7 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
                       >
                         <ScheduleTimeSelect
                           id={`schedule-${index}-start-time`}
+                          minuteStep={15}
                           className={scheduleSelectClassName}
                           required
                           value={schedule.startTime}
@@ -462,6 +463,7 @@ export function StudyGroupForm({ group }: { group?: StudyGroup }) {
                       >
                         <ScheduleTimeSelect
                           id={`schedule-${index}-end-time`}
+                          minuteStep={15}
                           className={scheduleSelectClassName}
                           required
                           value={schedule.endTime}
