@@ -14,17 +14,17 @@ import {
 import type { StudentListItem } from '@/features/students/api/students-api'
 import {
   useStudent,
+  useStudentManagementAccess,
   useStudentParents,
   useStudentStudyGroups,
   useUpdateStudent,
 } from '@/features/students/hooks/use-students'
 import { ApiError } from '@/services/api-client'
-import { getStoredAuthUser } from '@/lib/auth-session'
 import { StudentCreateForm } from './StudentCreateForm'
 import { StudentInvoiceCard } from '@/features/invoices/components/StudentInvoiceCard'
 
 export function StudentDetail({ id }: { id: string }) {
-  const canManageRegistration = getStoredAuthUser()?.role === 'owner'
+  const canManageRegistration = Boolean(useStudentManagementAccess())
   const [isEditing, setIsEditing] = useState(false)
   const studentQuery = useStudent(id)
   const parentsQuery = useStudentParents(id)
@@ -62,7 +62,11 @@ export function StudentDetail({ id }: { id: string }) {
           {editableStudent && !isError ? (
             <div className="flex flex-wrap gap-2.5">
               {canManageRegistration ? (
-                <Button size="sm" onClick={() => setIsEditing(true)}>
+                <Button
+                  size="sm"
+                  aria-haspopup="dialog"
+                  onClick={() => setIsEditing(true)}
+                >
                   <Pencil className="h-4 w-4" aria-hidden="true" />
                   Ubah Data
                 </Button>
@@ -236,7 +240,7 @@ export function StudentDetail({ id }: { id: string }) {
         </>
       )}
 
-      {isEditing && editableStudent ? (
+      {canManageRegistration && isEditing && editableStudent ? (
         <StudentCreateForm
           student={editableStudent}
           onClose={() => setIsEditing(false)}

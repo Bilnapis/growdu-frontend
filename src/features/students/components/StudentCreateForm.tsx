@@ -135,10 +135,12 @@ export function StudentCreateForm({
   student,
   onClose,
   headerActions,
+  canSelectInitialGroup = false,
 }: {
   student?: StudentListItem
   onClose: () => void
   headerActions?: ReactNode
+  canSelectInitialGroup?: boolean
 }) {
   const canEditBilling = getStoredAuthUser()?.role === 'owner'
   const billingQuery = useBillingProfile(
@@ -181,6 +183,7 @@ export function StudentCreateForm({
       student={student}
       onClose={onClose}
       canEditBilling={canEditBilling}
+      canSelectInitialGroup={canSelectInitialGroup}
       initialMonthlyFee={billingQuery.data?.monthlyFee ?? null}
       headerActions={headerActions}
     />
@@ -191,12 +194,14 @@ function StudentRegistrationDialog({
   student,
   onClose,
   canEditBilling,
+  canSelectInitialGroup,
   initialMonthlyFee,
   headerActions,
 }: {
   student?: StudentListItem
   onClose: () => void
   canEditBilling: boolean
+  canSelectInitialGroup: boolean
   initialMonthlyFee: number | null
   headerActions?: ReactNode
 }) {
@@ -219,7 +224,9 @@ function StudentRegistrationDialog({
   const createMutation = useCreateStudentRegistration()
   const updateMutation = useUpdateStudentRegistration()
   const isPending = createMutation.isPending || updateMutation.isPending
-  const groupsQuery = useInitialStudyGroups(!isEditing)
+  const showInitialGroup = !isEditing && canSelectInitialGroup
+  const studyGroupId = showInitialGroup ? form.studyGroupId : ''
+  const groupsQuery = useInitialStudyGroups(showInitialGroup)
 
   const validation = useMemo<{
     errors: FormFieldErrors<keyof StudentRegistrationForm>
@@ -227,7 +234,7 @@ function StudentRegistrationDialog({
   }>(() => {
     try {
       registrationSchema.validateSync(
-        { ...form, parentId: selectedParent?.id ?? '' },
+        { ...form, studyGroupId, parentId: selectedParent?.id ?? '' },
         { abortEarly: false },
       )
       return { errors: {}, issues: [] }
@@ -237,7 +244,7 @@ function StudentRegistrationDialog({
         issues: error instanceof yup.ValidationError ? error.errors : [],
       }
     }
-  }, [form, selectedParent])
+  }, [form, selectedParent, studyGroupId])
 
   function updateField<K extends keyof StudentFormFields>(
     field: K,
@@ -256,7 +263,7 @@ function StudentRegistrationDialog({
     let value: StudentRegistrationForm
     try {
       value = registrationSchema.validateSync(
-        { ...form, parentId: selectedParent?.id ?? '' },
+        { ...form, studyGroupId, parentId: selectedParent?.id ?? '' },
         { abortEarly: false },
       )
     } catch (error) {
@@ -465,7 +472,7 @@ function StudentRegistrationDialog({
               />
             </FormSection>
 
-            {!isEditing ? (
+            {showInitialGroup ? (
               <FormSection
                 title="Kelompok Awal"
                 description="Pilih kelompok yang sudah dibuat. Siswa juga bisa disimpan tanpa kelompok."
@@ -523,7 +530,7 @@ function StudentRegistrationDialog({
           description={
             issueCount > 0
               ? `${issueCount} validasi perlu diperbaiki sebelum menyimpan.`
-              : 'Data siswa, orang tua, dan pengaturan SPP disimpan bersamaan.'
+              : undefined
           }
         >
           <DialogButton
@@ -687,7 +694,7 @@ function getMutationError(error: unknown, isEditing: boolean) {
   if (error instanceof ApiError && error.status === 403) {
     return isEditing
       ? 'Anda tidak memiliki izin untuk mengubah data siswa.'
-      : 'Hanya pemilik bimbel yang dapat menambahkan siswa.'
+      : 'Anda tidak memiliki izin untuk menambahkan siswa.'
   }
   return isEditing
     ? 'Data siswa belum dapat diperbarui. Silakan coba lagi.'

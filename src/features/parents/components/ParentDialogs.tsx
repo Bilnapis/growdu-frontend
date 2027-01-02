@@ -198,40 +198,37 @@ export function ParentFormDialog({
                     <option value="inactive">Nonaktif</option>
                   </Select>
                 </ParentField>
-                {canManagePortal ? (
-                  <>
-                    <ParentField
-                      id={`${id}-password`}
-                      label={
-                        hasPortalAccount ? 'Kata sandi baru' : 'Kata sandi'
-                      }
-                    >
-                      <Input
-                        id={`${id}-password`}
-                        name="portalPassword"
-                        type="password"
-                        autoComplete="new-password"
-                        minLength={portalPasswordMinLength}
-                        maxLength={128}
-                        placeholder={portalPasswordHint}
-                        aria-describedby={`${id}-portal-hint`}
-                      />
-                    </ParentField>
-                    <ParentField
-                      id={`${id}-confirmation`}
-                      label="Konfirmasi kata sandi"
-                    >
-                      <Input
-                        id={`${id}-confirmation`}
-                        name="passwordConfirmation"
-                        type="password"
-                        autoComplete="new-password"
-                        maxLength={128}
-                        placeholder="Ulangi kata sandi"
-                      />
-                    </ParentField>
-                  </>
-                ) : null}
+                <ParentField
+                  id={`${id}-password`}
+                  label={hasPortalAccount ? 'Kata sandi baru' : 'Kata sandi'}
+                >
+                  <Input
+                    id={`${id}-password`}
+                    name="portalPassword"
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={portalPasswordMinLength}
+                    maxLength={128}
+                    placeholder={portalPasswordHint}
+                    disabled={!canManagePortal}
+                    aria-describedby={`${id}-portal-hint`}
+                  />
+                </ParentField>
+                <ParentField
+                  id={`${id}-confirmation`}
+                  label="Konfirmasi kata sandi"
+                >
+                  <Input
+                    id={`${id}-confirmation`}
+                    name="passwordConfirmation"
+                    type="password"
+                    autoComplete="new-password"
+                    maxLength={128}
+                    placeholder="Ulangi kata sandi"
+                    disabled={!canManagePortal}
+                    aria-describedby={`${id}-portal-hint`}
+                  />
+                </ParentField>
               </div>
             </FormSection>
             <FormSection

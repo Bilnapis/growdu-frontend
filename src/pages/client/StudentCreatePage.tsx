@@ -3,31 +3,20 @@ import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
-import { Dialog } from '@/components/ui/dialog'
 import { StudentCreateForm } from '@/features/students/components/StudentCreateForm'
 import { StudentImport } from '@/features/students/components/StudentImport'
-import { useCurrentUser } from '@/hooks/use-current-user'
-import { getStoredAuthUser } from '@/lib/auth-session'
-import { hasMenuAccess } from '@/lib/menu-access'
-import { getStoredSelectedTenantId } from '@/lib/tenant-session'
+import { useStudentManagementAccess } from '@/features/students/hooks/use-students'
 
 export function StudentCreatePage() {
   const navigate = useNavigate()
   const onImported = useOutletContext<(count: number) => void>()
   const [importOpen, setImportOpen] = useState(false)
-  const user = getStoredAuthUser()
-  const currentUser = useCurrentUser()
-  const isOwner = user?.role === 'owner'
-  const tenantId = isOwner ? getStoredSelectedTenantId(user.id) : user?.tenantId
+  const access = useStudentManagementAccess()
   const close = () => void navigate('/students', { replace: true })
 
-  if (
-    !user ||
-    !tenantId ||
-    !hasMenuAccess(isOwner ? user : (currentUser.data ?? null), 'students')
-  ) {
-    return null
-  }
+  if (!access) return null
+
+  const { userId, tenantId, canSelectInitialGroup } = access
 
   const importButton = (
     <Button
@@ -49,23 +38,15 @@ export function StudentCreatePage() {
 
   return (
     <>
-      {isOwner ? (
-        <StudentCreateForm onClose={close} headerActions={importButton} />
-      ) : (
-        <Dialog
-          title="Tambah Siswa"
-          onDismiss={close}
-          headerActions={importButton}
-        >
-          <p className="px-5 pb-5 text-sm text-muted-foreground sm:px-6 sm:pb-6">
-            Pilih Impor Excel untuk menambahkan profil siswa dari template.
-          </p>
-        </Dialog>
-      )}
+      <StudentCreateForm
+        onClose={close}
+        headerActions={importButton}
+        canSelectInitialGroup={canSelectInitialGroup}
+      />
       {importOpen ? (
         <StudentImport
-          key={`${user.id}:${tenantId}`}
-          userId={user.id}
+          key={`${userId}:${tenantId}`}
+          userId={userId}
           tenantId={tenantId}
           onClose={() => setImportOpen(false)}
           onImported={(count) => {

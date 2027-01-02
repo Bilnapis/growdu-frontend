@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { parentsQueryKey } from '@/features/parents/api/parents-api'
 import { getActiveStudyGroups } from '@/features/study-groups/api/study-groups-api'
+import { useCurrentUser } from '@/hooks/use-current-user'
+import { getStoredAuthUser } from '@/lib/auth-session'
+import { hasMenuAccess } from '@/lib/menu-access'
+import { getStoredSelectedTenantId } from '@/lib/tenant-session'
 
 import {
   createStudentRegistration,
@@ -17,6 +21,22 @@ import {
 } from '@/features/students/api/students-api'
 
 export const studentsQueryKey = ['students'] as const
+
+export function useStudentManagementAccess() {
+  const user = getStoredAuthUser()
+  const currentUser = useCurrentUser()
+  const isOwner = user?.role === 'owner'
+  const tenantId = isOwner ? getStoredSelectedTenantId(user.id) : user?.tenantId
+  const menuUser = isOwner ? user : (currentUser.data ?? null)
+
+  if (!user || !tenantId || !hasMenuAccess(menuUser, 'students')) return null
+
+  return {
+    userId: user.id,
+    tenantId,
+    canSelectInitialGroup: hasMenuAccess(menuUser, 'study-groups'),
+  }
+}
 
 export function useInitialStudyGroups(enabled: boolean) {
   return useQuery({
