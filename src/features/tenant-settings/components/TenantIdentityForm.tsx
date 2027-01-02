@@ -270,7 +270,7 @@ export function TenantIdentityForm({ tenant }: { tenant: OwnedTenant }) {
           </div>
           <div className="flex justify-end">
             <Button type="submit">
-              {isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}
+              {isSaving ? 'Menyimpan...' : 'Simpan'}
             </Button>
           </div>
         </fieldset>

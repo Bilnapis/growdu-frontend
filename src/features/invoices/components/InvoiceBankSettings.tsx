@@ -1,9 +1,8 @@
-import { formText } from '../invoice-format'
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
 import { getStoredAuthUser } from '@/lib/auth-session'
 import { getStoredSelectedTenantId } from '@/lib/tenant-session'
 import {
@@ -12,8 +11,15 @@ import {
   type BankAccount,
 } from '../api/invoices-api'
 import { useInvoiceMutation } from '../hooks/use-invoices'
+import {
+  invoiceBankAccountValidationMessage,
+  normalizeInvoiceBankAccounts,
+} from '../invoice-format'
 import { InvoiceError } from './InvoiceShared'
 import '../invoices.css'
+
+export const invoiceBankSettingsDescription =
+  'Perubahan berlaku untuk invoice baru dan invoice belum lunas yang belum punya riwayat pembayaran atau bukti transfer.'
 
 export function InvoiceBankSettings() {
   const user = getStoredAuthUser()
@@ -32,100 +38,77 @@ function InvoiceBankSettingsContent({ tenantId }: { tenantId: string | null }) {
     <section className="tenant-settings-panel invoices mt-5">
       <h2 className="text-xl font-semibold">Rekening Pembayaran SPP</h2>
       <p className="my-3 text-sm text-muted-foreground">
-        Rekening tujuan untuk invoice berikutnya dan invoice belum lunas yang
-        belum memiliki rekening. Invoice yang sudah memiliki rekening tetap
-        menggunakan rekening tersimpan.
+        {invoiceBankSettingsDescription}
       </p>
       {query.isPending ? (
         <p role="status">Memuat rekening...</p>
       ) : query.isError ? (
         <InvoiceError error={query.error} retry={() => void query.refetch()} />
-      ) : query.data ? (
+      ) : (
         <InvoiceBankAccountForm
-          key={JSON.stringify(query.data.bankAccount)}
-          account={query.data.bankAccount}
+          key={tenantId}
+          accounts={query.data.bankAccounts}
         />
-      ) : null}
+      )}
     </section>
   )
 }
 
-export function InvoiceBankAccountForm({
-  account,
-  disabled = false,
-  onSavingChange,
-  onSaved,
-}: {
-  account: BankAccount | null
-  disabled?: boolean
-  onSavingChange?: (saving: boolean) => void
-  onSaved?: () => void
-}) {
+export type InvoiceBankAccountRow = { id: string; account: BankAccount }
+
+function InvoiceBankAccountForm({ accounts }: { accounts: BankAccount[] }) {
   const mutation = useInvoiceMutation(savePaymentAccount)
-  const [success, setSuccess] = useState(false)
-  const [draft, setDraft] = useState<BankAccount>(
-    account ?? {
-      bankName: '',
-      branch: '',
-      accountNumber: '',
-      accountHolder: '',
-    },
-  )
-  async function save(accountValue: BankAccount | null) {
-    if (mutation.isPending || disabled) return
-    setSuccess(false)
-    onSavingChange?.(true)
-    try {
-      await mutation.mutateAsync(accountValue)
-      setSuccess(true)
-      onSaved?.()
-    } catch {
-      setSuccess(false)
-    } finally {
-      onSavingChange?.(false)
-    }
+  const [draft, setDraft] = useState<InvoiceBankAccountRow[] | null>(null)
+  const [validation, setValidation] = useState('')
+  const [saved, setSaved] = useState(false)
+  function edit(next: InvoiceBankAccountRow[]) {
+    setDraft(next)
+    setSaved(false)
+    setValidation('')
+    mutation.reset()
   }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (mutation.isPending || disabled) return
-    const data = new FormData(event.currentTarget)
-    const body: BankAccount = {
-      bankName: formText(data, 'bankName').trim(),
-      branch: draft.branch,
-      accountNumber: formText(data, 'accountNumber').trim(),
-      accountHolder: formText(data, 'accountHolder').trim(),
+    if (mutation.isPending || !draft) return
+    const cleaned = normalizeInvoiceBankAccounts(
+      draft.map(({ account }) => account),
+    )
+    if (!cleaned) {
+      setValidation(invoiceBankAccountValidationMessage)
+      return
     }
-    await save(body)
+    try {
+      await mutation.mutateAsync(cleaned)
+      setDraft(null)
+      setSaved(true)
+    } catch {
+      setSaved(false)
+    }
   }
+
   return (
     <form
       onSubmit={(event) => void submit(event)}
       aria-busy={mutation.isPending}
-      onChange={() => setSuccess(false)}
     >
-      <fieldset
-        disabled={mutation.isPending || disabled}
-        className="grid gap-4 sm:grid-cols-2"
+      <InvoiceBankAccountEditor
+        accounts={accounts}
+        draft={draft}
+        onChange={edit}
+        disabled={mutation.isPending}
       >
-        <InvoiceBankAccountFields account={draft} onChange={setDraft} />
-        <div className="invoice-actions sm:col-span-2 justify-end">
-          {account ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void save(null)}
-              disabled={mutation.isPending || disabled}
-            >
-              Hapus rekening untuk invoice baru
-            </Button>
-          ) : null}
-          <Button type="submit" disabled={mutation.isPending || disabled}>
-            {mutation.isPending ? 'Menyimpan...' : 'Simpan Rekening'}
-          </Button>
-        </div>
-      </fieldset>
+        <Button type="submit" disabled={!draft || mutation.isPending}>
+          {mutation.isPending ? 'Menyimpan...' : 'Simpan'}
+        </Button>
+      </InvoiceBankAccountEditor>
+      {validation ? (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {validation}
+        </p>
+      ) : null}
       {mutation.isError ? <InvoiceError error={mutation.error} /> : null}
-      {success && !onSaved ? (
+      {saved ? (
         <p className="invoice-success" role="status">
           Rekening pembayaran tersimpan.
         </p>
@@ -134,50 +117,142 @@ export function InvoiceBankAccountForm({
   )
 }
 
-export function InvoiceBankAccountFields({
-  account,
+export function InvoiceBankAccountEditor({
+  accounts,
+  draft,
   onChange,
-  required = true,
-  fieldClassName,
+  disabled,
+  children,
+}: {
+  accounts: BankAccount[]
+  draft: InvoiceBankAccountRow[] | null
+  onChange: (rows: InvoiceBankAccountRow[]) => void
+  disabled: boolean
+  children?: ReactNode
+}) {
+  const rows =
+    draft ?? accounts.map((account, index) => ({ id: String(index), account }))
+  return (
+    <fieldset disabled={disabled} className="min-w-0 space-y-3">
+      <legend className="sr-only">Daftar rekening tujuan SPP</legend>
+      {rows.length ? (
+        <ul className="space-y-3 [container-type:inline-size]">
+          {rows.map((row, index) => (
+            <li key={row.id}>
+              <InvoiceBankAccountFields
+                account={row.account}
+                index={index}
+                onChange={(account) =>
+                  onChange(
+                    rows.map((other) =>
+                      other.id === row.id ? { ...other, account } : other,
+                    ),
+                  )
+                }
+                onRemove={() =>
+                  onChange(rows.filter((other) => other.id !== row.id))
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Rekening pembayaran belum diatur.
+        </p>
+      )}
+      <div className="invoice-actions justify-between">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() =>
+            onChange([
+              ...rows,
+              {
+                id: crypto.randomUUID(),
+                account: {
+                  bankName: '',
+                  accountNumber: '',
+                  accountHolder: '',
+                },
+              },
+            ])
+          }
+        >
+          <Plus size={16} aria-hidden="true" />
+          Tambah rekening
+        </Button>
+        {children}
+      </div>
+    </fieldset>
+  )
+}
+
+function InvoiceBankAccountFields({
+  account,
+  index,
+  onChange,
+  onRemove,
 }: {
   account: BankAccount
+  index: number
   onChange: (account: BankAccount) => void
-  required?: boolean
-  fieldClassName?: string
+  onRemove: () => void
 }) {
+  const fieldId = useId()
   return (
-    <>
+    <div className="grid min-w-0 grid-cols-1 items-end gap-3 rounded-lg border p-3.5 [@container_(min-width:450px)]:grid-cols-3">
+      <div className="col-span-full flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">Rekening {index + 1}</h3>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-[30px] border-[var(--color-danger-border)] bg-[var(--color-surface)] px-[9px] text-xs text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger)]"
+          onClick={onRemove}
+          aria-label={`Hapus rekening ${index + 1}`}
+        >
+          <Trash2 size={14} aria-hidden="true" />
+          Hapus
+        </Button>
+      </div>
       {(
         [
-          { name: 'bankName', label: 'Nama Bank', max: 100 },
-          { name: 'accountNumber', label: 'Nomor Rekening', max: 40 },
-          { name: 'accountHolder', label: 'Nama Pemilik Rekening', max: 150 },
+          {
+            name: 'bankName',
+            label: 'Nama bank',
+            placeholder: 'Masukkan nama bank',
+            max: 100,
+          },
+          {
+            name: 'accountNumber',
+            label: 'Nomor rekening',
+            placeholder: 'Masukkan nomor rekening',
+            max: 40,
+          },
+          {
+            name: 'accountHolder',
+            label: 'Nama pemilik rekening',
+            placeholder: 'Masukkan nama pemilik',
+            max: 150,
+          },
         ] as const
       ).map((field) => (
-        <div
-          key={field.name}
-          className={cn(
-            'invoice-field min-w-0',
-            field.name === 'accountHolder' && 'sm:col-span-2',
-            fieldClassName,
-          )}
-        >
-          <label htmlFor={`invoice-bank-${field.name}`}>{field.label}</label>
+        <div key={field.name} className="invoice-field min-w-0">
+          <label htmlFor={fieldId + '-' + field.name}>{field.label}</label>
           <Input
-            id={`invoice-bank-${field.name}`}
-            name={field.name}
+            id={fieldId + '-' + field.name}
             value={account[field.name]}
+            placeholder={field.placeholder}
             onChange={(event) =>
               onChange({ ...account, [field.name]: event.target.value })
             }
             maxLength={field.max}
-            required={required}
-            pattern={
-              field.name === 'accountNumber' ? '[0-9 -]{5,40}' : undefined
-            }
+            required
+            inputMode={field.name === 'accountNumber' ? 'numeric' : undefined}
           />
         </div>
       ))}
-    </>
+    </div>
   )
 }

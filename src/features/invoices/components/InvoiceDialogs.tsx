@@ -19,7 +19,6 @@ import {
   saveInvoiceItems,
   saveInvoiceSettings,
   savePaymentAccount,
-  type BankAccount,
   type InvoiceDetail,
   type InvoiceItemInput,
   type InvoiceSettings,
@@ -33,11 +32,18 @@ import {
   formText,
   billingToday,
   dateLabel,
+  invoiceBankAccountValidationMessage,
+  normalizeInvoiceBankAccounts,
   periodLabel,
   rupiah,
 } from '../invoice-format'
 import { InvoiceBrief, InvoiceError } from './InvoiceShared'
-import { InvoiceBankAccountFields } from './InvoiceBankSettings'
+import {
+  InvoiceBankAccountEditor,
+  invoiceBankSettingsDescription,
+  type InvoiceBankAccountRow,
+} from './InvoiceBankSettings'
+import { InvoiceBankAccountList } from './InvoiceBankAccounts'
 
 export function InvoiceSettingsDialog({
   settings,
@@ -47,66 +53,62 @@ export function InvoiceSettingsDialog({
   onClose: () => void
 }) {
   const isOwner = getStoredAuthUser()?.role === 'owner'
-  const [bankDraft, setBankDraft] = useState<BankAccount>(
-    settings.bankAccount ?? {
-      bankName: '',
-      branch: '',
-      accountNumber: '',
-      accountHolder: '',
-    },
+  const [bankDraft, setBankDraft] = useState<InvoiceBankAccountRow[] | null>(
+    null,
   )
-  const [validationError, setValidationError] = useState('')
-  const hasBankDetails = [
-    bankDraft.bankName,
-    bankDraft.accountNumber,
-    bankDraft.accountHolder,
-  ].some((value) => value.trim())
-  const mutation = useInvoiceMutation(saveInvoiceSettings)
+  const [savedDeadline, setSavedDeadline] = useState<Pick<
+    InvoiceSettings,
+    'dueDay' | 'graceDays'
+  > | null>(null)
+  const [savedBankAccounts, setSavedBankAccounts] = useState<
+    InvoiceSettings['bankAccounts'] | null
+  >(null)
+  const [isPending, setIsPending] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [bankValidation, setBankValidation] = useState('')
+  const deadlineMutation = useInvoiceMutation(saveInvoiceSettings)
   const bankMutation = useInvoiceMutation(savePaymentAccount)
-  const isPending = mutation.isPending || bankMutation.isPending
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (isPending) return
-    const form = new FormData(event.currentTarget)
-    const bankAccount: BankAccount | null = hasBankDetails
-      ? {
-          bankName: bankDraft.bankName.trim(),
-          branch: bankDraft.branch.trim(),
-          accountNumber: bankDraft.accountNumber.trim(),
-          accountHolder: bankDraft.accountHolder.trim(),
-        }
-      : null
-    setValidationError('')
-    mutation.reset()
+    setSaved(false)
+    setBankValidation('')
+    deadlineMutation.reset()
     bankMutation.reset()
-    if (
-      isOwner &&
-      bankAccount &&
-      (!bankAccount.bankName ||
-        !bankAccount.accountNumber ||
-        !bankAccount.accountHolder)
-    ) {
-      setValidationError(
-        'Lengkapi nama bank, nomor rekening, dan nama pemilik rekening.',
-      )
+    const bankAccounts =
+      isOwner && bankDraft
+        ? normalizeInvoiceBankAccounts(bankDraft.map(({ account }) => account))
+        : undefined
+    if (bankAccounts === null) {
+      setBankValidation(invoiceBankAccountValidationMessage)
       return
     }
-    const bankChanged = bankAccount
-      ? (
-          ['bankName', 'branch', 'accountNumber', 'accountHolder'] as const
-        ).some((key) => bankAccount[key] !== settings.bankAccount?.[key])
-      : settings.bankAccount !== null
+    const form = new FormData(event.currentTarget)
+    const deadline = {
+      dueDay: Number(form.get('dueDay')),
+      graceDays: Number(form.get('graceDays')),
+    }
+    const currentDeadline = savedDeadline ?? settings
+    setIsPending(true)
     try {
-      await mutation.mutateAsync({
-        dueDay: Number(form.get('dueDay')),
-        graceDays: Number(form.get('graceDays')),
-      })
-      if (isOwner && bankChanged) {
-        await bankMutation.mutateAsync(bankAccount)
+      if (
+        deadline.dueDay !== currentDeadline.dueDay ||
+        deadline.graceDays !== currentDeadline.graceDays
+      ) {
+        await deadlineMutation.mutateAsync(deadline)
+        setSavedDeadline(deadline)
       }
-      onClose()
+      if (bankAccounts !== undefined) {
+        const result = await bankMutation.mutateAsync(bankAccounts)
+        setSavedBankAccounts(result.bankAccounts)
+        setBankDraft(null)
+      }
+      setSaved(true)
     } catch {
-      // Keep the draft open so failed settings can be retried.
+      // Keep failed changes in the form so they can be retried.
+    } finally {
+      setIsPending(false)
     }
   }
   return (
@@ -114,149 +116,141 @@ export function InvoiceSettingsDialog({
       title="Pengaturan Invoice SPP"
       onDismiss={onClose}
       isPending={isPending}
-      size="medium"
+      size="default"
     >
-      <DialogForm onSubmit={(event) => void submit(event)}>
+      <DialogForm
+        aria-busy={isPending}
+        onSubmit={(event) => void submit(event)}
+        onChange={() => setSaved(false)}
+      >
         <DialogBody>
-          <div className="space-y-3">
-            <FormSection
-              title="Jatuh Tempo & Tenggang"
-              description="Atur tanggal jatuh tempo SPP setiap bulan dan tenggang waktu sebelum siswa dinonaktifkan."
+          <FormSection
+            title="Jatuh Tempo & Tenggang"
+            description="Atur tanggal jatuh tempo SPP setiap bulan dan tenggang waktu sebelum siswa dinonaktifkan."
+          >
+            <fieldset
+              disabled={isPending}
+              className="grid min-w-0 gap-6 text-[13px] leading-normal"
             >
-              <fieldset
-                disabled={isPending}
-                className="grid min-w-0 gap-6 text-[13px] leading-normal"
-              >
-                <legend className="sr-only">Jatuh Tempo & Tenggang</legend>
-                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_60px] items-center gap-x-4 gap-y-2 text-[13px]">
-                  <div className="grid min-w-0 gap-1 [overflow-wrap:anywhere] [&_label]:font-semibold [&_p]:text-xs [&_p]:text-muted-foreground">
-                    <label htmlFor="invoice-due-day">
-                      Tanggal jatuh tempo setiap bulan
-                    </label>
-                    <p id="invoice-due-day-help">
-                      Tanggal jatuh tempo pembayaran SPP setiap bulan.
-                    </p>
-                  </div>
-                  <div className="flex min-w-0 flex-col items-end justify-end gap-1 text-muted-foreground">
-                    <Input
-                      id="invoice-due-day"
-                      name="dueDay"
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={31}
-                      required
-                      defaultValue={settings.dueDay}
-                      className="w-[60px] max-w-full text-center"
-                      aria-describedby="invoice-due-day-help"
-                    />
-                  </div>
+              <legend className="sr-only">Jatuh Tempo & Tenggang</legend>
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_60px] items-center gap-x-4 gap-y-2 text-[13px]">
+                <div className="grid min-w-0 gap-1 [overflow-wrap:anywhere] [&_label]:font-semibold [&_p]:text-xs [&_p]:text-muted-foreground">
+                  <label htmlFor="invoice-due-day">
+                    Tanggal jatuh tempo setiap bulan
+                  </label>
+                  <p id="invoice-due-day-help">
+                    Tanggal jatuh tempo pembayaran SPP setiap bulan.
+                  </p>
                 </div>
-                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_60px] items-center gap-x-4 gap-y-2 text-[13px]">
-                  <div className="grid min-w-0 gap-1 [overflow-wrap:anywhere] [&_label]:font-semibold [&_p]:text-xs [&_p]:text-muted-foreground">
-                    <label htmlFor="invoice-grace-days">
-                      Tenggang waktu sebelum siswa dinonaktifkan
-                    </label>
-                    <p id="invoice-grace-days-help">
-                      Jumlah hari setelah jatuh tempo sebelum siswa
-                      dinonaktifkan.
-                    </p>
-                  </div>
-                  <div className="flex min-w-0 flex-col items-end justify-end gap-1 text-muted-foreground">
-                    <Input
-                      id="invoice-grace-days"
-                      name="graceDays"
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={90}
-                      required
-                      defaultValue={settings.graceDays}
-                      className="w-[60px] max-w-full text-center"
-                      aria-describedby="invoice-grace-days-help"
-                    />
-                  </div>
+                <div className="flex min-w-0 flex-col items-end justify-end gap-1 text-muted-foreground">
+                  <Input
+                    id="invoice-due-day"
+                    name="dueDay"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={31}
+                    required
+                    defaultValue={settings.dueDay}
+                    className="w-[60px] max-w-full text-center"
+                    aria-describedby="invoice-due-day-help"
+                  />
                 </div>
-              </fieldset>
-              {mutation.isError ? (
-                <InvoiceError error={mutation.error} />
-              ) : null}
-            </FormSection>
-            <FormSection
-              title="Rekening Pembayaran SPP"
-              description="Rekening tujuan untuk invoice berikutnya dan invoice belum lunas yang belum memiliki rekening. Invoice yang sudah memiliki rekening tetap menggunakan rekening tersimpan."
-            >
-              <div className="space-y-3.5">
-                {isOwner ? (
-                  <fieldset
-                    disabled={isPending}
-                    className="grid min-w-0 gap-3.5 md:grid-cols-3"
-                  >
-                    <legend className="sr-only">Rekening Pembayaran SPP</legend>
-                    <InvoiceBankAccountFields
-                      account={bankDraft}
-                      fieldClassName="sm:col-span-1"
-                      required={hasBankDetails}
-                      onChange={(account) => {
-                        setBankDraft(account)
-                        setValidationError('')
-                      }}
-                    />
-                  </fieldset>
-                ) : (
-                  <div className="space-y-3">
-                    {settings.bankAccount ? (
-                      <div className="rounded-[var(--radius-sm)] bg-[var(--color-neutral-50)] p-3 [overflow-wrap:anywhere] [&_p]:mb-1 [&_p]:text-xs [&_strong]:mb-1 [&_strong]:block [&_strong]:text-base">
-                        <p>
-                          {settings.bankAccount.bankName}
-                          {settings.bankAccount.branch
-                            ? ` · ${settings.bankAccount.branch}`
-                            : ''}
-                        </p>
-                        <strong>{settings.bankAccount.accountNumber}</strong>
-                        <p>a.n. {settings.bankAccount.accountHolder}</p>
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">
-                        Rekening pembayaran belum diatur.
-                      </p>
-                    )}
-                    <p className="text-xs text-muted-foreground">
-                      Rekening pembayaran hanya dapat diubah oleh Owner.
-                    </p>
-                  </div>
-                )}
-                {validationError ? (
-                  <p
-                    role="alert"
-                    className="mt-2 text-xs text-[var(--color-danger)]"
-                  >
-                    {validationError}
+              </div>
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_60px] items-center gap-x-4 gap-y-2 text-[13px]">
+                <div className="grid min-w-0 gap-1 [overflow-wrap:anywhere] [&_label]:font-semibold [&_p]:text-xs [&_p]:text-muted-foreground">
+                  <label htmlFor="invoice-grace-days">
+                    Tenggang waktu sebelum siswa dinonaktifkan
+                  </label>
+                  <p id="invoice-grace-days-help">
+                    Jumlah hari setelah jatuh tempo sebelum siswa dinonaktifkan.
+                  </p>
+                </div>
+                <div className="flex min-w-0 flex-col items-end justify-end gap-1 text-muted-foreground">
+                  <Input
+                    id="invoice-grace-days"
+                    name="graceDays"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={90}
+                    required
+                    defaultValue={settings.graceDays}
+                    className="w-[60px] max-w-full text-center"
+                    aria-describedby="invoice-grace-days-help"
+                  />
+                </div>
+              </div>
+            </fieldset>
+            {deadlineMutation.isError ? (
+              <InvoiceError error={deadlineMutation.error} />
+            ) : null}
+          </FormSection>
+          <FormSection
+            title="Rekening Pembayaran SPP"
+            description={invoiceBankSettingsDescription}
+          >
+            {isOwner ? (
+              <div>
+                <InvoiceBankAccountEditor
+                  accounts={savedBankAccounts ?? settings.bankAccounts}
+                  draft={bankDraft}
+                  disabled={isPending}
+                  onChange={(rows) => {
+                    setBankDraft(rows)
+                    setSaved(false)
+                    setBankValidation('')
+                    bankMutation.reset()
+                  }}
+                />
+                {bankValidation ? (
+                  <p role="alert" className="mt-2 text-sm text-destructive">
+                    {bankValidation}
                   </p>
                 ) : null}
                 {bankMutation.isError ? (
-                  <div className="space-y-3">
-                    <p role="status" className="text-sm text-muted-foreground">
-                      Jatuh tempo sudah tersimpan. Rekening belum tersimpan;
-                      klik simpan untuk mencoba kembali.
-                    </p>
+                  <div className="mt-2 space-y-2">
+                    {savedDeadline ? (
+                      <p
+                        role="status"
+                        className="text-sm text-muted-foreground"
+                      >
+                        Jatuh tempo dan tenggang sudah tersimpan. Simpan kembali
+                        untuk mencoba menyimpan rekening.
+                      </p>
+                    ) : null}
                     <InvoiceError error={bankMutation.error} />
                   </div>
                 ) : null}
               </div>
-            </FormSection>
-          </div>
+            ) : (
+              <div className="space-y-3">
+                {settings.bankAccounts.length ? (
+                  <InvoiceBankAccountList accounts={settings.bankAccounts} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Rekening pembayaran belum diatur.
+                  </p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Rekening pembayaran hanya dapat diubah oleh Owner.
+                </p>
+              </div>
+            )}
+          </FormSection>
         </DialogBody>
-        <DialogFooter>
+        <DialogFooter
+          description={saved ? 'Pengaturan invoice tersimpan.' : undefined}
+        >
           <DialogButton
             variant="outline"
             disabled={isPending}
             onClick={onClose}
           >
-            Batal
+            Tutup
           </DialogButton>
           <DialogButton type="submit" disabled={isPending}>
-            {isPending ? 'Menyimpan...' : 'simpan'}
+            {isPending ? 'Menyimpan...' : 'Simpan'}
           </DialogButton>
         </DialogFooter>
       </DialogForm>

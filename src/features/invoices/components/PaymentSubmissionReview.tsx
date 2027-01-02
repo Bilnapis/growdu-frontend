@@ -101,6 +101,19 @@ export function PaymentSubmissionReviewDialog({
                   {rupiah(submission.amount)}
                 </dd>
               </div>
+              {submission.bankAccount ? (
+                <div className="sm:col-span-2 md:col-span-4">
+                  <dt className="text-xs text-muted-foreground">
+                    Rekening tujuan
+                  </dt>
+                  <dd className="mt-1 break-words font-semibold">
+                    {submission.bankAccount.bankName} ·{' '}
+                    {submission.bankAccount.accountNumber}
+                    {' · a.n. '}
+                    {submission.bankAccount.accountHolder}
+                  </dd>
+                </div>
+              ) : null}
               {submission.reference ? (
                 <div className="sm:col-span-2 md:col-span-4">
                   <dt className="text-xs text-muted-foreground">Referensi</dt>

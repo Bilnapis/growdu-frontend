@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { ApiError } from '@/services/api-client'
 import {
   Dialog,
   DialogBody,
@@ -15,6 +17,7 @@ import { recordPayment, type InvoiceDetail } from '../api/invoices-api'
 import { useInvoice, useInvoiceMutation } from '../hooks/use-invoices'
 import { formText, billingToday } from '../invoice-format'
 import { InvoiceBrief, InvoiceError, InvoiceLoading } from './InvoiceShared'
+import { InvoiceBankAccountSelect } from './InvoiceBankAccounts'
 import '../invoices.css'
 
 export function InvoicePaymentDialog({
@@ -89,7 +92,17 @@ function InvoicePaymentForm({
   onClose: () => void
 }) {
   const mutation = useInvoiceMutation(recordPayment)
-  const [requestId] = useState(() => crypto.randomUUID())
+  const client = useQueryClient()
+  const accounts = invoice.snapshot.bankAccounts
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID())
+  const [method, setMethod] = useState(
+    accounts.length ? 'bank_transfer' : 'cash',
+  )
+  const [accountKey, setAccountKey] = useState('')
+  const selectedAccount =
+    accounts.length === 1
+      ? accounts[0]
+      : accounts.find((account) => account.bankAccountKey === accountKey)
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState('')
   const [isDragging, setIsDragging] = useState(false)
@@ -121,17 +134,25 @@ function InvoicePaymentForm({
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (mutation.isPending || fileError) return
+    if (
+      mutation.isPending ||
+      fileError ||
+      (method === 'bank_transfer' && !selectedAccount)
+    )
+      return
     const body = new FormData(event.currentTarget)
     body.set('paidAt', `${formText(body, 'paidAt')}:00+07:00`)
     body.set('requestId', requestId)
     body.set('version', String(invoice.version))
+    if (method === 'bank_transfer' && selectedAccount)
+      body.set('bankAccountKey', selectedAccount.bankAccountKey)
     if (file) body.set('file', file)
     try {
       await mutation.mutateAsync({ id: invoice.id, body })
       onClose()
-    } catch {
-      /* The mutation error remains visible and the request ID is preserved for retries. */
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409)
+        void client.invalidateQueries({ queryKey: ['invoices'] })
     }
   }
   return (
@@ -178,19 +199,43 @@ function InvoicePaymentForm({
                 id="payment-method"
                 name="method"
                 required
-                defaultValue={
-                  invoice.snapshot.bankAccount ? 'bank_transfer' : 'cash'
-                }
+                value={method}
+                onChange={(event) => {
+                  setMethod(event.currentTarget.value)
+                  setRequestId(crypto.randomUUID())
+                  mutation.reset()
+                }}
               >
                 <option value="cash">Tunai</option>
-                {invoice.snapshot.bankAccount ? (
-                  <option value="bank_transfer">
-                    Transfer Bank - {invoice.snapshot.bankAccount.bankName} (
-                    {invoice.snapshot.bankAccount.accountNumber})
+                {accounts.length || method === 'bank_transfer' ? (
+                  <option value="bank_transfer" disabled={!accounts.length}>
+                    Transfer Bank
                   </option>
                 ) : null}
               </Select>
             </div>
+            {method === 'bank_transfer' ? (
+              accounts.length > 1 ? (
+                <InvoiceBankAccountSelect
+                  accounts={accounts}
+                  value={selectedAccount?.bankAccountKey ?? ''}
+                  onChange={(key) => {
+                    setAccountKey(key)
+                    setRequestId(crypto.randomUUID())
+                    mutation.reset()
+                  }}
+                />
+              ) : (
+                <div className="invoice-field">
+                  <span className="text-sm font-semibold">Rekening tujuan</span>
+                  <p className="break-words text-sm">
+                    {selectedAccount
+                      ? `${selectedAccount.bankName} · ${selectedAccount.accountNumber}`
+                      : 'Rekening tujuan belum tersedia. Pilih pembayaran tunai.'}
+                  </p>
+                </div>
+              )
+            ) : null}
             <div className="invoice-field">
               <label htmlFor="payment-reference">
                 No. Referensi Bank (Opsional)

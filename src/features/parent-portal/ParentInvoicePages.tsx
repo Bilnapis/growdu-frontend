@@ -23,6 +23,11 @@ import {
   InvoiceChargeTable,
   InvoiceStatusBadge,
 } from '@/features/invoices/components/InvoiceShared'
+import {
+  InvoiceBankAccountList,
+  InvoiceBankAccountSelect,
+} from '@/features/invoices/components/InvoiceBankAccounts'
+import type { BankAccount } from '@/features/invoices/api/invoices-api'
 import { PaymentSubmissionProof } from '@/features/invoices/components/PaymentSubmissionProof'
 import { InvoiceSummaryCard } from '@/features/invoices/components/InvoiceSummaryCard'
 import { ApiError, apiRequest } from '@/services/api-client'
@@ -88,9 +93,12 @@ function PaymentSubmissionDialog({
   const formId = useId()
   const [requestId, setRequestId] = useState(() => crypto.randomUUID())
   const [validation, setValidation] = useState<string | null>(null)
-  const [copyStatus, setCopyStatus] = useState<
-    'idle' | 'copying' | 'copied' | 'error'
-  >('idle')
+  const [accountKey, setAccountKey] = useState('')
+  const accounts = invoice.bankAccounts
+  const account =
+    accounts.length === 1
+      ? accounts[0]
+      : accounts.find((option) => option.bankAccountKey === accountKey)
   const [preview, setPreview] = useState<{ url: string; name: string } | null>(
     null,
   )
@@ -115,22 +123,15 @@ function PaymentSubmissionDialog({
         void client.invalidateQueries({ queryKey: ['parent-portal'] })
     },
   })
-  async function copyAccountNumber() {
-    const accountNumber = invoice.bankAccount?.accountNumber
-    if (!accountNumber || copyStatus === 'copying') return
-    setCopyStatus('copying')
-    try {
-      await navigator.clipboard.writeText(accountNumber)
-      setCopyStatus('copied')
-    } catch {
-      setCopyStatus('error')
-    }
-  }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (mutation.isPending) return
     const form = new FormData(event.currentTarget)
     const file = form.get('file')
+    if (!account) {
+      setValidation('Pilih rekening tujuan transfer.')
+      return
+    }
     if (!isValidPaymentProof(file)) {
       setValidation('Pilih bukti JPG atau PNG maksimal 5 MB.')
       return
@@ -138,6 +139,7 @@ function PaymentSubmissionDialog({
     setValidation(null)
     form.set('requestId', requestId)
     form.set('version', String(invoice.version))
+    form.set('bankAccountKey', account.bankAccountKey)
     mutation.mutate(form)
   }
   return (
@@ -149,42 +151,26 @@ function PaymentSubmissionDialog({
     >
       <DialogBody>
         <ParentPanel title="Rekening Bimbel">
-          <div className="space-y-1 break-words text-sm">
-            <p>
-              {invoice.bankAccount?.bankName} {invoice.bankAccount?.branch} a.n.{' '}
-              {invoice.bankAccount?.accountHolder}
-            </p>
-            <div className="flex items-center gap-0.5">
-              <p className="min-w-0 break-all text-lg font-bold">
-                {invoice.bankAccount?.accountNumber}
-              </p>
-              <Button
-                type="button"
-                variant="ghost"
-                size="lg"
-                className="w-11 px-0 shrink-0"
-                aria-label="Salin nomor rekening"
-                title="Salin nomor rekening"
-                disabled={
-                  !invoice.bankAccount?.accountNumber ||
-                  copyStatus === 'copying'
-                }
-                onClick={() => void copyAccountNumber()}
-              >
-                <Copy className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </div>
-            <p
-              role="status"
-              className={`text-xs ${copyStatus === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}
-            >
-              {copyStatus === 'copied'
-                ? 'Nomor rekening berhasil disalin.'
-                : copyStatus === 'error'
-                  ? 'Tidak dapat menyalin. Pilih dan salin nomor rekening secara manual.'
-                  : ''}
-            </p>
-          </div>
+          {accounts.length > 1 ? (
+            <InvoiceBankAccountSelect
+              accounts={accounts}
+              value={account?.bankAccountKey ?? ''}
+              form={formId}
+              disabled={mutation.isPending}
+              onChange={(key) => {
+                setAccountKey(key)
+                setRequestId(crypto.randomUUID())
+                setValidation(null)
+                mutation.reset()
+              }}
+            />
+          ) : null}
+          {account ? (
+            <ParentTransferAccount
+              key={account.bankAccountKey}
+              account={account}
+            />
+          ) : null}
         </ParentPanel>
         <ParentPanel title="Kirim bukti pembayaran">
           <p className="mb-4 text-sm text-muted-foreground">
@@ -262,6 +248,57 @@ function PaymentSubmissionDialog({
         </Button>
       </DialogBody>
     </Dialog>
+  )
+}
+
+function ParentTransferAccount({ account }: { account: BankAccount }) {
+  const [copyStatus, setCopyStatus] = useState<
+    'idle' | 'copying' | 'copied' | 'error'
+  >('idle')
+  async function copyAccountNumber() {
+    const accountNumber = account.accountNumber
+    if (!accountNumber || copyStatus === 'copying') return
+    setCopyStatus('copying')
+    try {
+      await navigator.clipboard.writeText(accountNumber)
+      setCopyStatus('copied')
+    } catch {
+      setCopyStatus('error')
+    }
+  }
+  return (
+    <div className="space-y-1 break-words text-sm">
+      <p>
+        {account.bankName} · a.n. {account.accountHolder}
+      </p>
+      <div className="flex items-center gap-0.5">
+        <p className="min-w-0 break-all text-lg font-bold">
+          {account.accountNumber}
+        </p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="lg"
+          className="w-11 px-0 shrink-0"
+          aria-label="Salin nomor rekening"
+          title="Salin nomor rekening"
+          disabled={copyStatus === 'copying'}
+          onClick={() => void copyAccountNumber()}
+        >
+          <Copy className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      </div>
+      <p
+        role="status"
+        className={`text-xs ${copyStatus === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}
+      >
+        {copyStatus === 'copied'
+          ? 'Nomor rekening berhasil disalin.'
+          : copyStatus === 'error'
+            ? 'Tidak dapat menyalin. Pilih dan salin nomor rekening secara manual.'
+            : ''}
+      </p>
+    </div>
   )
 }
 
@@ -447,12 +484,16 @@ export function ParentInvoiceDetailPage() {
                 <InvoiceChargeTable invoice={invoice} />
               </div>
             </DetailSection>
-            {invoice.status !== 'paid' && !invoice.bankAccount ? (
+            {invoice.bankAccounts.length || invoice.status !== 'paid' ? (
               <DetailSection title="Rekening Bimbel">
-                <p className="text-sm text-muted-foreground">
-                  Rekening tujuan belum tersedia pada invoice ini. Hubungi admin
-                  bimbel untuk pembayaran.
-                </p>
+                {invoice.bankAccounts.length ? (
+                  <InvoiceBankAccountList accounts={invoice.bankAccounts} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Rekening tujuan belum tersedia pada invoice ini. Hubungi
+                    admin bimbel untuk pembayaran.
+                  </p>
+                )}
               </DetailSection>
             ) : null}
             {invoice.payments.length ? (
@@ -471,6 +512,12 @@ export function ParentInvoiceDetailPage() {
                         {timeLabel(p.paidAt)} ·{' '}
                         {p.method === 'cash' ? 'Tunai' : 'Transfer bank'}
                       </p>
+                      {p.bankAccount ? (
+                        <p className="mt-1 break-words text-xs text-muted-foreground">
+                          {p.bankAccount.bankName} ·{' '}
+                          {p.bankAccount.accountNumber}
+                        </p>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -478,7 +525,7 @@ export function ParentInvoiceDetailPage() {
             ) : null}
             {invoice.status !== 'paid' &&
             invoice.submissionStatus !== 'pending' &&
-            invoice.bankAccount ? (
+            invoice.bankAccounts.length ? (
               <PaymentSubmissionFooter
                 key={`${id}-${invoice.version}-${invoice.submissionStatus}`}
                 invoice={invoice}

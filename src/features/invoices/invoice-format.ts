@@ -1,4 +1,25 @@
 import { ApiError } from '@/services/api-client'
+import type { BankAccount } from './api/invoices-api'
+
+export const invoiceBankAccountValidationMessage =
+  'Lengkapi nama bank, nomor rekening, dan nama pemilik untuk setiap rekening.'
+
+export function normalizeInvoiceBankAccounts(accounts: BankAccount[]) {
+  const cleaned = accounts.map(
+    ({ bankName, accountNumber, accountHolder }) => ({
+      bankName: bankName.trim(),
+      accountNumber: accountNumber.trim(),
+      accountHolder: accountHolder.trim(),
+    }),
+  )
+  const invalid = cleaned.some(
+    ({ bankName, accountNumber, accountHolder }) =>
+      !bankName ||
+      !/^(?=.*[0-9])[0-9 -]{5,40}$/.test(accountNumber) ||
+      !accountHolder,
+  )
+  return invalid ? null : cleaned
+}
 
 export const rupiah = (value: number) =>
   `Rp ${new Intl.NumberFormat('id-ID').format(value)}`

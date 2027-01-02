@@ -78,6 +78,12 @@ function InvoiceSubmissionHistory({
                 key={submission.id}
                 className="space-y-3 border-b pb-5 last:border-0 last:pb-0"
               >
+                {submission.bankAccount ? (
+                  <p className="break-words text-sm">
+                    {submission.bankAccount.bankName} ·{' '}
+                    {submission.bankAccount.accountNumber}
+                  </p>
+                ) : null}
                 {submission.note ? (
                   <p className="whitespace-pre-wrap break-words text-sm">
                     {submission.note}

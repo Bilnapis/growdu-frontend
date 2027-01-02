@@ -3,6 +3,7 @@ import { getStoredAuthUser } from '@/lib/auth-session'
 import { apiRequest } from '@/services/api-client'
 import type {
   BankAccount,
+  BankAccountOption,
   InvoiceItem,
   InvoiceListItem,
 } from '@/features/invoices/api/invoices-api'
@@ -46,6 +47,7 @@ export type ParentInvoiceDetail = ParentInvoice & {
   tenantName: string
   studentCode: string
   bankAccount: BankAccount | null
+  bankAccounts: BankAccountOption[]
   billingBlocked: boolean
   items: InvoiceItem[]
   payments: {
@@ -53,6 +55,7 @@ export type ParentInvoiceDetail = ParentInvoice & {
     amount: number
     paidAt: string
     method: 'cash' | 'bank_transfer'
+    bankAccount: BankAccount | null
     reference: string | null
     reversedAt: string | null
   }[]

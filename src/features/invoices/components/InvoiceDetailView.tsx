@@ -18,6 +18,7 @@ import {
   InvoicePdfButton,
 } from './InvoiceShared'
 import { EditInvoiceDialog, ReverseInvoiceDialog } from './InvoiceDialogs'
+import { InvoiceBankAccountList } from './InvoiceBankAccounts'
 import { InvoicePaymentDialog } from './InvoicePaymentForm'
 import { InvoiceSubmissionPanel } from './InvoiceSubmissionPanel'
 import { InvoiceVerificationDialog } from './InvoiceVerificationDialog'
@@ -184,8 +185,11 @@ export function InvoiceDetailView({ id }: { id: string }) {
                       className="mt-3 text-xs text-muted-foreground"
                     >
                       Pembayaran {rupiah(payment.amount)} pada{' '}
-                      {dateLabel(payment.paidAt)} dibatalkan:{' '}
-                      {payment.reversalReason}
+                      {dateLabel(payment.paidAt)}
+                      {payment.bankAccount
+                        ? ` via ${payment.bankAccount.bankName} · ${payment.bankAccount.accountNumber}`
+                        : ''}{' '}
+                      dibatalkan: {payment.reversalReason}
                     </p>
                   ))}
               </details>
@@ -199,23 +203,14 @@ export function InvoiceDetailView({ id }: { id: string }) {
                 />
               </InvoicePaymentPanel>
               <InvoicePanel title="Rekening Tujuan Bimbel">
-                {invoice.snapshot.bankAccount ? (
-                  <div className="invoice-bank">
-                    <p>
-                      {invoice.snapshot.bankAccount.bankName}
-                      {invoice.snapshot.bankAccount.branch
-                        ? ` · ${invoice.snapshot.bankAccount.branch}`
-                        : ''}
-                    </p>
-                    <strong>
-                      {invoice.snapshot.bankAccount.accountNumber}
-                    </strong>
-                    <p>a.n. {invoice.snapshot.bankAccount.accountHolder}</p>
-                  </div>
+                {invoice.snapshot.bankAccounts.length ? (
+                  <InvoiceBankAccountList
+                    accounts={invoice.snapshot.bankAccounts}
+                  />
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    Rekening tujuan belum diatur saat invoice diterbitkan.
-                    Pembayaran tunai tetap tersedia.
+                    Rekening tujuan belum tersedia. Pembayaran tunai tetap
+                    tersedia.
                   </p>
                 )}
               </InvoicePanel>
@@ -313,12 +308,17 @@ function InvoicePaymentPanel({
           <dl className="invoice-payment-info">
             <div>
               <dt>Metode Pembayaran</dt>
-              <dd>
-                {payment.method === 'cash'
-                  ? 'Tunai'
-                  : `Transfer ${invoice.snapshot.bankAccount?.bankName ?? 'Bank'}`}
-              </dd>
+              <dd>{payment.method === 'cash' ? 'Tunai' : 'Transfer Bank'}</dd>
             </div>
+            {payment.bankAccount ? (
+              <div>
+                <dt>Rekening tujuan</dt>
+                <dd className="break-words">
+                  {payment.bankAccount.bankName} ·{' '}
+                  {payment.bankAccount.accountNumber}
+                </dd>
+              </div>
+            ) : null}
             <div>
               <dt>No. Referensi Bank</dt>
               <dd>{payment.reference || '—'}</dd>

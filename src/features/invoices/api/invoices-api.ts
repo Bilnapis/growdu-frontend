@@ -18,14 +18,15 @@ export function isInvoicePaymentStatus(
 export type InvoiceItemKind = 'tuition' | 'charge' | 'discount'
 export type BankAccount = {
   bankName: string
-  branch: string
   accountNumber: string
   accountHolder: string
 }
+export type BankAccountOption = BankAccount & { bankAccountKey: string }
 export type InvoiceSettings = {
   dueDay: number
   graceDays: number
   bankAccount: BankAccount | null
+  bankAccounts: BankAccount[]
 }
 export type BillingProfile = {
   studentId: string
@@ -61,6 +62,7 @@ export type InvoicePayment = {
   amount: number
   paidAt: string
   method: 'cash' | 'bank_transfer'
+  bankAccount: BankAccount | null
   reference: string | null
   note: string | null
   recordedByName: string
@@ -89,6 +91,7 @@ export type InvoiceDetail = InvoiceListItem & {
     parentEmail: string | null
     groups: InvoiceGroup[]
     bankAccount: BankAccount | null
+    bankAccounts: BankAccountOption[]
   }
   items: InvoiceItem[]
   payments: InvoicePayment[]
@@ -228,10 +231,10 @@ export const saveBillingProfile = ({
   })
 export const getPaymentAccount = (signal?: AbortSignal) =>
   apiRequest<InvoiceSettings>('/tenants/me/invoice-payment-account', { signal })
-export const savePaymentAccount = (bankAccount: BankAccount | null) =>
+export const savePaymentAccount = (bankAccounts: BankAccount[]) =>
   apiRequest<InvoiceSettings>('/tenants/me/invoice-payment-account', {
     method: 'PATCH',
-    body: { bankAccount },
+    body: { bankAccounts },
   })
 export const getInvoicePdf = (id: string) =>
   apiRequest<Blob>(`/invoices/${id}/pdf`, { responseType: 'blob' })

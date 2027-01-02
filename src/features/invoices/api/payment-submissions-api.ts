@@ -1,4 +1,5 @@
 import { apiRequest } from '@/services/api-client'
+import type { BankAccount } from './invoices-api'
 
 export type SubmissionStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
 export type PaymentSubmission = {
@@ -9,6 +10,7 @@ export type PaymentSubmission = {
   studentName: string
   amount: number
   paidAt: string
+  bankAccount: BankAccount | null
   reference: string | null
   note: string | null
   proofName: string
