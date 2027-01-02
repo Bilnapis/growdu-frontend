@@ -160,3 +160,9 @@ export function updateStudentRegistration(
     },
   )
 }
+
+export function deleteStudent(id: string) {
+  return apiRequest<void>(`/students/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}

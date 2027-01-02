@@ -7,6 +7,7 @@ import { hasMenuAccess } from '@/lib/menu-access'
 import { getStoredSelectedTenantId } from '@/lib/tenant-session'
 
 import {
+  deleteStudent,
   createStudentRegistration,
   getStudent,
   getStudentParents,
@@ -132,6 +133,23 @@ export function useUpdateStudentRegistration() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: studentsQueryKey }),
         queryClient.invalidateQueries({ queryKey: parentsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: ['invoices'] }),
+      ])
+    },
+  })
+}
+
+export function useDeleteStudent() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: deleteStudent,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: studentsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: parentsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: ['study-group-options'] }),
+        queryClient.invalidateQueries({ queryKey: ['study-groups'] }),
         queryClient.invalidateQueries({ queryKey: ['invoices'] }),
       ])
     },

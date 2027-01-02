@@ -294,12 +294,12 @@ function StudyGroupRowActions({
       actions={[
         { label: 'Lihat detail', icon: Eye, to: `/study-groups/${group.id}` },
         {
-          label: 'Ubah data',
+          label: 'Ubah',
           icon: Pencil,
           to: `/study-groups/${group.id}/edit`,
         },
         {
-          label: isActive ? 'Nonaktifkan kelompok' : 'Aktifkan kelompok',
+          label: isActive ? 'Nonaktifkan' : 'Aktifkan',
           icon: isActive ? UserX : UserCheck,
           tone: isActive ? 'danger' : 'success',
           disabled: statusPending,

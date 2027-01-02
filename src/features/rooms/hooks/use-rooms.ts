@@ -43,6 +43,7 @@ function useInvalidateRooms() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: roomsQueryKey }),
       queryClient.invalidateQueries({ queryKey: ['study-groups'] }),
+      queryClient.invalidateQueries({ queryKey: ['study-group-options'] }),
     ])
   }
 }

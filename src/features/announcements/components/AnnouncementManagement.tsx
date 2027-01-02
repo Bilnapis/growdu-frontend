@@ -1,5 +1,5 @@
 import { TableEmptyState } from '@/components/ui/table-empty-state'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Megaphone, Pencil, Trash2 } from 'lucide-react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -19,13 +19,7 @@ import {
   isAnnouncementTarget,
   targetLabels,
 } from '../utils/announcements'
-import {
-  Dialog,
-  DialogBody,
-  DialogButton,
-  DialogFooter,
-  DialogForm,
-} from '@/components/ui/dialog'
+import { DeleteRecordDialog } from '@/components/ui/delete-record-dialog'
 import { AddButton } from '@/components/ui/add-button'
 
 const PAGE_SIZE = 5
@@ -57,6 +51,7 @@ export function AnnouncementManagement() {
     ? requestedTarget
     : undefined
   const query = useAnnouncements({ page, limit: PAGE_SIZE, search, targetRole })
+  const { remove } = useAnnouncementMutations()
   const [deleting, setDeleting] = useState<Announcement | null>(null)
   const flash =
     typeof state === 'object' &&
@@ -80,7 +75,11 @@ export function AnnouncementManagement() {
     <div className="min-w-0 space-y-5">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-[26px] font-bold leading-tight tracking-normal text-[var(--color-text)]">
+          <h1
+            id="announcements-title"
+            tabIndex={-1}
+            className="text-[26px] font-bold leading-tight tracking-normal text-[var(--color-text)]"
+          >
             Pengumuman
           </h1>
           <p className="text-sm leading-[1.3] text-[var(--color-muted)]">
@@ -248,8 +247,11 @@ export function AnnouncementManagement() {
         ) : null}
       </section>
       {deleting ? (
-        <DeleteAnnouncement
-          announcement={deleting}
+        <DeleteRecordDialog
+          title={`Hapus pengumuman “${deleting.title}”?`}
+          description="Pengumuman akan diarsipkan dan disembunyikan dari dashboard penerima."
+          returnFocusSelector="#announcements-title"
+          onConfirm={() => remove.mutateAsync(deleting.id)}
           onDismiss={() => setDeleting(null)}
           onDeleted={() => {
             setDeleting(null)
@@ -260,7 +262,7 @@ export function AnnouncementManagement() {
               { pathname: '/announcements', search: next.toString() },
               {
                 replace: true,
-                state: { announcementFlash: 'Pengumuman berhasil dihapus.' },
+                state: { announcementFlash: 'Pengumuman berhasil diarsipkan.' },
               },
             )
           }}
@@ -333,72 +335,5 @@ function Actions({
         { label: 'Hapus', icon: Trash2, tone: 'danger', onSelect: onDelete },
       ]}
     />
-  )
-}
-
-function DeleteAnnouncement({
-  announcement,
-  onDismiss,
-  onDeleted,
-}: {
-  announcement: Announcement
-  onDismiss: () => void
-  onDeleted: () => void
-}) {
-  const { remove } = useAnnouncementMutations()
-  const submitting = useRef(false)
-  return (
-    <Dialog
-      title="Hapus Pengumuman?"
-      isPending={remove.isPending}
-      onDismiss={onDismiss}
-      returnFocusSelector="[data-announcement-trigger]"
-    >
-      <DialogForm
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (submitting.current || remove.isPending) return
-          submitting.current = true
-          remove.mutate(announcement.id, {
-            onSuccess: onDeleted,
-            onSettled: () => {
-              submitting.current = false
-            },
-          })
-        }}
-      >
-        <DialogBody>
-          <p className="mt-3 break-words text-sm text-muted-foreground">
-            Pengumuman “{announcement.title}” akan dihapus permanen dan tidak
-            lagi tampil di dashboard penerima.
-          </p>
-          {remove.isError ? (
-            <p role="alert" className="mt-4 text-sm text-destructive">
-              {announcementErrorMessage(
-                remove.error,
-                'Pengumuman gagal dihapus. Silakan coba lagi.',
-              )}
-            </p>
-          ) : null}
-        </DialogBody>
-        <DialogFooter>
-          <DialogButton
-            variant="outline"
-            disabled={remove.isPending}
-            onClick={onDismiss}
-            autoFocus
-          >
-            Batal
-          </DialogButton>
-          <DialogButton
-            type="submit"
-            variant="destructive"
-            disabled={remove.isPending}
-          >
-            {remove.isPending ? 'Menghapus...' : 'Hapus Pengumuman'}
-          </DialogButton>
-        </DialogFooter>
-      </DialogForm>
-    </Dialog>
   )
 }

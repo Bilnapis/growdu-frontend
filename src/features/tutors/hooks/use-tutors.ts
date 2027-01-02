@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
+  deleteTutor,
   createTutor,
   getTutor,
   getTutorFormOptions,
@@ -70,6 +71,21 @@ export function useUpdateTutor() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: tutorsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: ['payroll'] }),
+      ])
+    },
+  })
+}
+
+export function useDeleteTutor() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: deleteTutor,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: tutorsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: ['study-group-options'] }),
         queryClient.invalidateQueries({ queryKey: ['payroll'] }),
       ])
     },

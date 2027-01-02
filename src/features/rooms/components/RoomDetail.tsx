@@ -1,13 +1,13 @@
 import { DetailBackLink } from '@/components/ui/detail-back-link'
 import { useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { RoomSchedule } from '@/features/rooms/api/rooms-api'
 import { useRoom } from '@/features/rooms/hooks/use-rooms'
 import { ApiError } from '@/services/api-client'
-import { RoomActionDialog } from './RoomActionDialog'
+import { RoomDeleteDialog } from './RoomActionDialog'
 import { RoomForm } from './RoomForm'
 
 const dayNames = [
@@ -21,6 +21,7 @@ const dayNames = [
 ]
 
 export function RoomDetail({ id }: { id: string }) {
+  const navigate = useNavigate()
   const query = useRoom(id)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
@@ -161,10 +162,15 @@ export function RoomDetail({ id }: { id: string }) {
       ) : null}
 
       {deleteOpen ? (
-        <RoomActionDialog
+        <RoomDeleteDialog
           room={room}
-          action="delete"
           onClose={() => setDeleteOpen(false)}
+          onDeleted={() =>
+            void navigate('/rooms', {
+              replace: true,
+              state: { roomFlash: 'Data ruangan berhasil diarsipkan.' },
+            })
+          }
         />
       ) : null}
     </div>

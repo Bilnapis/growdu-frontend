@@ -5,6 +5,7 @@ import {
   DoorOpen,
   Eye,
   Pencil,
+  Trash2,
   Users,
   Wrench,
 } from 'lucide-react'
@@ -21,7 +22,7 @@ import { SummaryCard, SummaryCardGrid } from '@/components/ui/summary-card'
 import type { RoomListItem, RoomStatus } from '@/features/rooms/api/rooms-api'
 import { useRooms, useRoomsSummary } from '@/features/rooms/hooks/use-rooms'
 import { ApiError } from '@/services/api-client'
-import { RoomActionDialog } from './RoomActionDialog'
+import { RoomActionDialog, RoomDeleteDialog } from './RoomActionDialog'
 
 const PAGE_SIZE = 5
 
@@ -31,9 +32,9 @@ export function RoomManagement() {
   const [params, setParams] = useSearchParams()
   const [action, setAction] = useState<{
     room: RoomListItem
-    type: 'status'
+    type: 'status' | 'delete'
   } | null>(null)
-  const [flash] = useState(() => {
+  const [flash, setFlash] = useState(() => {
     const state = location.state as { roomFlash?: unknown } | null
     return typeof state?.roomFlash === 'string' ? state.roomFlash : null
   })
@@ -80,7 +81,11 @@ export function RoomManagement() {
     <div className="min-w-0 space-y-5">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-[26px] font-bold leading-tight tracking-normal text-[var(--color-text)]">
+          <h1
+            id="rooms-title"
+            tabIndex={-1}
+            className="text-[26px] font-bold leading-tight tracking-normal text-[var(--color-text)]"
+          >
             Data Ruangan
           </h1>
           <p className="text-sm leading-[1.3] text-[var(--color-muted)]">
@@ -247,6 +252,7 @@ export function RoomManagement() {
                         <RoomActions
                           room={room}
                           onStatus={() => setAction({ room, type: 'status' })}
+                          onDelete={() => setAction({ room, type: 'delete' })}
                         />
                       </td>
                     </tr>
@@ -274,11 +280,23 @@ export function RoomManagement() {
         )}
       </section>
 
-      {action ? (
-        <RoomActionDialog
+      {action?.type === 'status' ? (
+        <RoomActionDialog room={action.room} onClose={() => setAction(null)} />
+      ) : null}
+      {action?.type === 'delete' ? (
+        <RoomDeleteDialog
           room={action.room}
-          action={action.type}
+          returnFocusSelector="#rooms-title"
           onClose={() => setAction(null)}
+          onDeleted={() => {
+            setAction(null)
+            setFlash('Data ruangan berhasil diarsipkan.')
+            if (rooms.data?.data.length === 1 && page > 1) {
+              const next = new URLSearchParams(params)
+              next.set('page', String(page - 1))
+              setParams(next, { replace: true })
+            }
+          }}
         />
       ) : null}
     </div>
@@ -304,9 +322,11 @@ function RoomStatusBadge({ status }: { status: RoomStatus }) {
 function RoomActions({
   room,
   onStatus,
+  onDelete,
 }: {
   room: RoomListItem
   onStatus: () => void
+  onDelete: () => void
 }) {
   const isActive = room.status === 'active'
 
@@ -315,12 +335,18 @@ function RoomActions({
       label={room.name}
       actions={[
         { label: 'Lihat detail', icon: Eye, to: `/rooms/${room.id}` },
-        { label: 'Ubah data', icon: Pencil, to: `/rooms/${room.id}/edit` },
+        { label: 'Ubah', icon: Pencil, to: `/rooms/${room.id}/edit` },
         {
-          label: isActive ? 'Nonaktifkan ruangan' : 'Aktifkan ruangan',
+          label: isActive ? 'Nonaktifkan' : 'Aktifkan',
           icon: DoorOpen,
           tone: isActive ? 'danger' : 'success',
           onSelect: onStatus,
+        },
+        {
+          label: 'Hapus',
+          icon: Trash2,
+          tone: 'danger',
+          onSelect: onDelete,
         },
       ]}
     />

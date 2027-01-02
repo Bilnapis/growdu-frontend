@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Eye, Pencil, UserCheck, UserRoundX, Users } from 'lucide-react'
+import { Eye, Pencil, Trash2, UserCheck, UserRoundX, Users } from 'lucide-react'
 import { Outlet, useNavigate } from 'react-router-dom'
 
 import { AddButton } from '@/components/ui/add-button'
@@ -10,10 +10,15 @@ import { Select } from '@/components/ui/select'
 import { SummaryCard, SummaryCardGrid } from '@/components/ui/summary-card'
 import { TableEmptyState } from '@/components/ui/table-empty-state'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { DeleteRecordDialog } from '@/components/ui/delete-record-dialog'
 import { TableRowActions } from '@/components/ui/table-row-actions'
 import { TableSkeletonRows } from '@/components/ui/table-skeleton-rows'
 import type { Parent, ParentFilters } from '../api/parents-api'
-import { useParents, useParentsSummary } from '../hooks/use-parents'
+import {
+  useDeleteParent,
+  useParents,
+  useParentsSummary,
+} from '../hooks/use-parents'
 import { ParentFormDialog, ParentStatusDialog } from './ParentDialogs'
 import { ParentLoadError, ParentStatusBadge } from './ParentStates'
 
@@ -21,6 +26,8 @@ const pageSize = 5
 
 export function ParentManagement() {
   const navigate = useNavigate()
+  const [deleting, setDeleting] = useState<Parent | null>(null)
+  const deleteMutation = useDeleteParent()
   const [filters, setFilters] = useState<ParentFilters>({
     page: 1,
     limit: pageSize,
@@ -69,6 +76,7 @@ export function ParentManagement() {
         <div className="space-y-1">
           <h1
             id="parents-title"
+            tabIndex={-1}
             className="text-[26px] font-bold leading-tight"
           >
             Data Orang Tua
@@ -248,15 +256,15 @@ export function ParentManagement() {
                             to: `/parents/${parent.id}`,
                           },
                           {
-                            label: 'Ubah data',
+                            label: 'Ubah',
                             icon: Pencil,
                             onSelect: () => setDialog({ kind: 'edit', parent }),
                           },
                           {
                             label:
                               parent.status === 'active'
-                                ? 'Nonaktifkan orang tua'
-                                : 'Aktifkan orang tua',
+                                ? 'Nonaktifkan'
+                                : 'Aktifkan',
                             icon:
                               parent.status === 'active'
                                 ? UserRoundX
@@ -265,6 +273,12 @@ export function ParentManagement() {
                               parent.status === 'active' ? 'danger' : 'success',
                             onSelect: () =>
                               setDialog({ kind: 'status', parent }),
+                          },
+                          {
+                            label: 'Hapus',
+                            icon: Trash2,
+                            tone: 'danger',
+                            onSelect: () => setDeleting(parent),
                           },
                         ]}
                       />
@@ -309,6 +323,22 @@ export function ParentManagement() {
           parent={dialog.parent}
           onClose={() => setDialog(null)}
           onSaved={handleSaved}
+        />
+      ) : null}
+      {deleting ? (
+        <DeleteRecordDialog
+          title={`Hapus orang tua “${deleting.name}”?`}
+          description="Profil akan diarsipkan dan akses akun portal yang tertaut akan dinonaktifkan."
+          returnFocusSelector="#parents-title"
+          onConfirm={() => deleteMutation.mutateAsync(deleting.id)}
+          onDismiss={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null)
+            setNotice('Data orang tua berhasil diarsipkan.')
+            if (parents.data?.data.length === 1 && filters.page > 1) {
+              setFilters((current) => ({ ...current, page: current.page - 1 }))
+            }
+          }}
         />
       ) : null}
       <Outlet

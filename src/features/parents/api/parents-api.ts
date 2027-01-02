@@ -96,3 +96,9 @@ export function updateParent(id: string, input: Partial<ParentSaveInput>) {
     body: input,
   })
 }
+
+export function deleteParent(id: string) {
+  return apiRequest<void>(`/parents/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}

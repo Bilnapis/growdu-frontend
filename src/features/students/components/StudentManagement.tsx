@@ -5,6 +5,7 @@ import {
   Eye,
   Mail,
   Pencil,
+  Trash2,
   UserCheck,
   UserRoundX,
   Users,
@@ -20,6 +21,7 @@ import { DebouncedSearchInput } from '@/components/ui/debounced-search-input'
 import { Label } from '@/components/ui/label'
 import { SummaryCard, SummaryCardGrid } from '@/components/ui/summary-card'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { DeleteRecordDialog } from '@/components/ui/delete-record-dialog'
 import { TableRowActions } from '@/components/ui/table-row-actions'
 import { TableSkeletonRows } from '@/components/ui/table-skeleton-rows'
 import type {
@@ -28,6 +30,7 @@ import type {
   StudentsFilters,
 } from '@/features/students/api/students-api'
 import {
+  useDeleteStudent,
   useStudentManagementAccess,
   useStudents,
   useStudentsSummary,
@@ -43,6 +46,8 @@ const cellClass = 'px-[18px] py-3'
 
 export function StudentManagement() {
   const navigate = useNavigate()
+  const [deleting, setDeleting] = useState<StudentListItem | null>(null)
+  const deleteMutation = useDeleteStudent()
   const canManageRegistration = Boolean(useStudentManagementAccess())
   const [filters, setFilters] = useState<StudentsFilters>({
     page: 1,
@@ -131,6 +136,7 @@ export function StudentManagement() {
         <div className="space-y-1">
           <h1
             id="students-title"
+            tabIndex={-1}
             className="text-[26px] font-bold leading-tight"
           >
             Data Siswa
@@ -352,8 +358,8 @@ export function StudentManagement() {
                             {
                               label:
                                 student.administrativeStatus === 'active'
-                                  ? 'Nonaktifkan siswa'
-                                  : 'Aktifkan siswa',
+                                  ? 'Nonaktifkan'
+                                  : 'Aktifkan',
                               icon:
                                 student.administrativeStatus === 'active'
                                   ? UserRoundX
@@ -364,6 +370,12 @@ export function StudentManagement() {
                                   : 'success',
                               disabled: updateMutation.isPending,
                               onSelect: () => toggleStatus(student),
+                            },
+                            {
+                              label: 'Hapus ',
+                              icon: Trash2,
+                              tone: 'danger',
+                              onSelect: () => setDeleting(student),
                             },
                           ]}
                         />
@@ -394,6 +406,23 @@ export function StudentManagement() {
         <StudentCreateForm
           student={dialog.student}
           onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {deleting ? (
+        <DeleteRecordDialog
+          title={`Hapus siswa “${deleting.name}”?`}
+          description="Siswa akan diarsipkan dan disembunyikan dari daftar. Riwayat belajarnya dan tagihan yang sudah terbit tetap tersimpan."
+          returnFocusSelector="#students-title"
+          onConfirm={() => deleteMutation.mutateAsync(deleting.id)}
+          onDismiss={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null)
+            setNotice('Data siswa berhasil diarsipkan.')
+            setActionError('')
+            if (studentsQuery.data?.data.length === 1 && filters.page > 1) {
+              setFilters((current) => ({ ...current, page: current.page - 1 }))
+            }
+          }}
         />
       ) : null}
       <Outlet

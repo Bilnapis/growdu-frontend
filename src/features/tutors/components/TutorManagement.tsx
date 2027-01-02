@@ -1,5 +1,5 @@
 import { TableEmptyState } from '@/components/ui/table-empty-state'
-import { type FormEvent, useMemo } from 'react'
+import { type FormEvent, useMemo, useState } from 'react'
 import {
   BookOpen,
   ChevronDown,
@@ -7,6 +7,7 @@ import {
   GraduationCap,
   Mail,
   Pencil,
+  Trash2,
   UserCheck,
   UserRoundX,
   UserX,
@@ -18,12 +19,17 @@ import { AddButton } from '@/components/ui/add-button'
 import { Select } from '@/components/ui/select'
 import { DebouncedSearchInput } from '@/components/ui/debounced-search-input'
 import { TablePagination } from '@/components/ui/table-pagination'
+import { DeleteRecordDialog } from '@/components/ui/delete-record-dialog'
 import { TableRowActions } from '@/components/ui/table-row-actions'
 import { TableSkeletonRows } from '@/components/ui/table-skeleton-rows'
 import { Label } from '@/components/ui/label'
 import { SummaryCard, SummaryCardGrid } from '@/components/ui/summary-card'
 import { type Tutor, type TutorStatus } from '@/features/tutors/api/tutors-api'
-import { useTutors, useUpdateTutor } from '@/features/tutors/hooks/use-tutors'
+import {
+  useDeleteTutor,
+  useTutors,
+  useUpdateTutor,
+} from '@/features/tutors/hooks/use-tutors'
 
 type TutorManagementProps = {
   filters: {
@@ -43,8 +49,11 @@ export function TutorManagement({
   importedCount,
 }: TutorManagementProps) {
   const navigate = useNavigate()
+  const [deleting, setDeleting] = useState<Tutor | null>(null)
+  const deleteMutation = useDeleteTutor()
   const tutorsQuery = useTutors({ ...filters, limit: pageSize })
   const updateMutation = useUpdateTutor()
+  const [notice, setNotice] = useState('')
   const summary = useMemo(() => {
     const tutors = tutorsQuery.data?.data ?? []
 
@@ -95,6 +104,7 @@ export function TutorManagement({
         <div className="space-y-1">
           <h1
             id="tutors-title"
+            tabIndex={-1}
             className="text-[26px] font-bold leading-tight tracking-normal text-[var(--color-text)]"
           >
             Data Tentor
@@ -138,6 +148,15 @@ export function TutorManagement({
           tone="danger"
         />
       </SummaryCardGrid>
+
+      {notice ? (
+        <p
+          role="status"
+          className="mt-4 rounded-md bg-[var(--color-success-bg)] px-4 py-3 text-sm text-[var(--color-success)]"
+        >
+          {notice}
+        </p>
+      ) : null}
 
       {importedCount !== null ? (
         <p
@@ -309,15 +328,15 @@ export function TutorManagement({
                               to: `/tutors/${tutor.id}`,
                             },
                             {
-                              label: 'Ubah data',
+                              label: 'Ubah',
                               icon: Pencil,
                               to: `/tutors/${tutor.id}/edit`,
                             },
                             {
                               label:
                                 tutor.status === 'active'
-                                  ? 'Nonaktifkan tentor'
-                                  : 'Aktifkan tentor',
+                                  ? 'Nonaktifkan'
+                                  : 'Aktifkan',
                               icon:
                                 tutor.status === 'active' ? UserX : UserCheck,
                               tone:
@@ -326,6 +345,12 @@ export function TutorManagement({
                                   : 'success',
                               disabled: updateMutation.isPending,
                               onSelect: () => handleToggleTutorStatus(tutor),
+                            },
+                            {
+                              label: 'Hapus',
+                              icon: Trash2,
+                              tone: 'danger',
+                              onSelect: () => setDeleting(tutor),
                             },
                           ]}
                         />
@@ -347,6 +372,22 @@ export function TutorManagement({
           </>
         ) : null}
       </section>
+      {deleting ? (
+        <DeleteRecordDialog
+          title={`Hapus tentor “${deleting.name}”?`}
+          description="Profil akan diarsipkan dan akun login yang tertaut akan dinonaktifkan. Riwayat mengajar dan penggajian tetap tersimpan."
+          returnFocusSelector="#tutors-title"
+          onConfirm={() => deleteMutation.mutateAsync(deleting.id)}
+          onDismiss={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null)
+            setNotice('Data tentor berhasil diarsipkan.')
+            if (tutorsQuery.data?.data.length === 1 && filters.page > 1) {
+              onFiltersChange({ ...filters, page: filters.page - 1 })
+            }
+          }}
+        />
+      ) : null}
     </div>
   )
 }

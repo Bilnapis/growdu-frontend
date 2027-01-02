@@ -104,3 +104,9 @@ export function updateTutor(id: string, input: TutorInput) {
 export function getTutorFormOptions(signal?: AbortSignal) {
   return apiRequest<TutorFormOptions>('/tutors/form-options', { signal })
 }
+
+export function deleteTutor(id: string) {
+  return apiRequest<void>(`/tutors/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}

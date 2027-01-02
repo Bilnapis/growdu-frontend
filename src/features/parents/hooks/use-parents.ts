@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { studentsQueryKey } from '@/features/students/hooks/use-students'
 import {
+  deleteParent,
   createParent,
   getLinkedStudents,
   getParent,
@@ -61,6 +62,21 @@ export function useSaveParent() {
       'id' in input
         ? updateParent(input.id, input.data)
         : createParent(input.data),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: parentsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: studentsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: ['invoices'] }),
+      ])
+    },
+  })
+}
+
+export function useDeleteParent() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: deleteParent,
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: parentsQueryKey }),

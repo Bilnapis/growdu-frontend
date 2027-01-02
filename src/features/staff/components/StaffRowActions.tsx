@@ -29,7 +29,7 @@ export function StaffRowActions({
           onSelect: () => onAction('edit'),
         },
         {
-          label: isActive ? 'Nonaktifkan pegawai' : 'Aktifkan pegawai',
+          label: isActive ? 'Nonaktifkan' : 'Aktifkan',
           icon: isActive ? UserX : UserCheck,
           tone: isActive ? 'danger' : 'success',
           onSelect: () => onAction('status'),
